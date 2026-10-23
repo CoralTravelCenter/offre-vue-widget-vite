@@ -1,7 +1,7 @@
-import { computed, shallowRef, toValue, type MaybeRefOrGetter } from "vue";
+import { computed, toValue, type MaybeRefOrGetter } from "vue";
 import type { B2CHotelInfo, B2CLocation } from "@/offre/api";
 import type { NormalizedOffreWidgetOptions } from "@/offre/lib/payload";
-import { useOffreProductsCacheState } from "@/offre/composables/useOffreProductsCacheState";
+import { useOffreProductsCacheController } from "@/offre/composables/useOffreProductsCacheState";
 import { useOffreProductsQuery } from "@/offre/composables/useOffreProductsQuery";
 import type { OffreHotelRuntimeEntry } from "@/offre/types";
 
@@ -20,19 +20,10 @@ export function useOffreProductsDataState(params: {
   serverPageModeSource: MaybeRefOrGetter<boolean>;
   resetSignalSource?: MaybeRefOrGetter<unknown>;
 }) {
-  const queryStateRef = shallowRef<ReturnType<typeof useOffreProductsQuery> | null>(null);
-
-  const cacheState = useOffreProductsCacheState({
+  const cacheController = useOffreProductsCacheController({
     activeRegionIdSource: params.activeRegionIdSource,
     matchedHotelsSource: params.matchedHotelsSource,
     visibleMatchedHotelsSource: params.visibleMatchedHotelsSource,
-    productsListSource: () => queryStateRef.value?.productsList.value ?? [],
-    productReferenceSource: () => queryStateRef.value?.productReference.value ?? {},
-    requestStateSource: () => queryStateRef.value?.requestState.value ?? "idle",
-    productsErrorSource: () => queryStateRef.value?.productsError.value ?? false,
-    noMatchedProductsSource: () => queryStateRef.value?.noMatchedProducts.value ?? false,
-    queriedHotelIdsSource: () => queryStateRef.value?.queriedHotelIds.value ?? [],
-    productsFetchingSource: () => queryStateRef.value?.productsFetching.value ?? false,
     isListPageModeSource: params.serverPageModeSource,
     resetSignalSource: params.resetSignalSource
   });
@@ -46,14 +37,23 @@ export function useOffreProductsDataState(params: {
     hotelOrderByIdSource: params.hotelOrderByIdSource,
     enabledSource: computed(() => {
       return Boolean(toValue(params.enabledSource) ?? true)
-        && cacheState.shouldFetchRegionProducts.value;
+        && cacheController.shouldFetchRegionProducts.value;
     }),
     currentPageSource: params.currentPageSource,
     pageSizeSource: params.pageSizeSource,
     serverPageModeSource: params.serverPageModeSource
   });
 
-  queryStateRef.value = productsQueryState;
+  const cacheState = cacheController.connectQueryState({
+    productsListSource: productsQueryState.productsList,
+    productReferenceSource: productsQueryState.productReference,
+    requestStateSource: productsQueryState.requestState,
+    productsErrorSource: productsQueryState.productsError,
+    noMatchedProductsSource: productsQueryState.noMatchedProducts,
+    queriedHotelIdsSource: productsQueryState.queriedHotelIds,
+    productsDataUpdatedAtSource: productsQueryState.productsDataUpdatedAt,
+    productsFetchingSource: productsQueryState.productsFetching
+  });
 
   return {
     ...productsQueryState,

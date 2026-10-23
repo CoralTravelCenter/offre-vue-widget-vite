@@ -178,6 +178,37 @@ describe("widget entry lifecycle", () => {
     expect(warnSpy).toHaveBeenCalled();
   });
 
+  it("restores the source script when mounting throws so bootstrap can be retried", async () => {
+    document.body.innerHTML = `
+      <div id="host">
+        <script type="application/json" data-offre-vue-test>{"brand":"coral"}</script>
+      </div>
+    `;
+
+    const mountError = new Error("mount failed");
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mountOffreWidgetMock.mockImplementationOnce(() => {
+      throw mountError;
+    });
+
+    vi.resetModules();
+    const { bootstrapOffreWidgets } = await import("./entry");
+    const firstMount = bootstrapOffreWidgets();
+    const host = document.getElementById("host") as HTMLElement;
+    const restoredScript = host.querySelector("script[data-offre-vue-test]") as HTMLScriptElement | null;
+
+    expect(firstMount).toHaveLength(0);
+    expect(restoredScript).toBeTruthy();
+    expect(host.querySelector("[data-offre-widget-root='true']")).toBeNull();
+    expect(restoredScript?.style.display).toBe("");
+    expect(errorSpy).toHaveBeenCalledWith("OffreWidget: failed to mount widget", mountError);
+
+    const secondMount = bootstrapOffreWidgets();
+
+    expect(secondMount).toHaveLength(1);
+    expect(mountOffreWidgetMock).toHaveBeenCalledTimes(2);
+  });
+
   it("normalizes invalid payload fields before mounting", async () => {
     document.body.innerHTML = `
       <div>

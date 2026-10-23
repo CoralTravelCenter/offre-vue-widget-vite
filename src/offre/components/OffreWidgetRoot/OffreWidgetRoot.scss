@@ -64,8 +64,8 @@
 }
 
 .offre-widget__load-more-meta {
-	font-size: var(--brand-text-caption, 14px);
-	line-height: var(--brand-leading-caption, 20px);
+	font-size: var(--brand-text-meta, 12px);
+	line-height: var(--brand-leading-meta, 16px);
 	color: var(--brand-muted-foreground, var(--brand-foreground));
 	justify-content: center;
 }
@@ -76,10 +76,8 @@
 
 .offre-widget__load-more-button {
 	min-width: 180px;
-	height: 48px;
+	border: none;
 	border-radius: var(--brand-radius-button);
-	padding: 12px 16px;
-	font-size: var(--brand-text-button);
 	line-height: var(--brand-leading-button);
 	background: var(--brand-cta-primary, var(--primary));
 	color: var(--brand-cta-primary-foreground, var(--primary-foreground));
@@ -95,12 +93,6 @@
 	opacity: 1;
 }
 
-.offre-widget__load-more-spinner {
-	width: 16px;
-	height: 16px;
-	animation: offre-widget-load-more-spin 1s linear infinite;
-}
-
 .offre-widget__load-more-summary {
 	padding: 8px 12px;
 	border-radius: var(--brand-radius-button);
@@ -110,16 +102,6 @@
 	font-size: var(--brand-text-caption, 14px);
 	line-height: var(--brand-leading-caption, 20px);
 	color: var(--brand-muted-foreground, var(--brand-foreground));
-}
-
-@keyframes offre-widget-load-more-spin {
-	from {
-		transform: rotate(0deg);
-	}
-
-	to {
-		transform: rotate(360deg);
-	}
 }
 
 @media (min-width: 1024px) {

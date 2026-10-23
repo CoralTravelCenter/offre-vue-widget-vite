@@ -7,6 +7,7 @@ import type {
   B2CPriceSearchCriterias,
   B2CPriceSearchResult
 } from "@/offre/api-types";
+import { getOffrePerformanceNow } from "@/lib/offre-performance";
 
 type HttpMethod = "GET" | "POST";
 
@@ -55,14 +56,6 @@ export function shouldDebugOffreRequests() {
   }
 }
 
-function getNow() {
-  if (typeof performance !== "undefined" && typeof performance.now === "function") {
-    return performance.now();
-  }
-
-  return Date.now();
-}
-
 function summarizeB2CResponse(response: B2CApiResponse<unknown>) {
   const result = response.result;
 
@@ -80,7 +73,7 @@ function summarizeB2CResponse(response: B2CApiResponse<unknown>) {
   };
 }
 
-function logOffreApiDebug(message: string, details: Record<string, unknown>) {
+export function logOffreDebug(message: string, details: Record<string, unknown>) {
   if (!shouldDebugOffreRequests()) {
     return;
   }
@@ -199,7 +192,7 @@ async function consultB2CApi<TResult>(
   options: B2CApiRequestOptions = {}
 ) {
   const url = resolveEndpointUrl(endpoint);
-  const startedAt = getNow();
+  const startedAt = getOffrePerformanceNow();
   const requestSignal = createRequestSignal(options.signal, options.timeoutMs);
 
   try {
@@ -217,10 +210,10 @@ async function consultB2CApi<TResult>(
         body: JSON.stringify(params ?? {})
       });
 
-    logOffreApiDebug("B2C API timing", {
+    logOffreDebug("B2C API timing", {
       endpoint: endpoint.path,
       method: endpoint.method,
-      durationMs: Math.round(getNow() - startedAt),
+      durationMs: Math.round(getOffrePerformanceNow() - startedAt),
       apiElapsedTime: response.meta?.elapsedTime,
       correlation: response.meta?.correlation,
       ...summarizeB2CResponse(response)
@@ -235,10 +228,10 @@ async function consultB2CApi<TResult>(
         : error;
     const failure = classifyB2CApiFailure(normalizedError);
 
-    logOffreApiDebug("B2C API failure", {
+    logOffreDebug("B2C API failure", {
       endpoint: endpoint.path,
       method: endpoint.method,
-      durationMs: Math.round(getNow() - startedAt),
+      durationMs: Math.round(getOffrePerformanceNow() - startedAt),
       failureKind: failure.kind,
       status: failure.status
     });

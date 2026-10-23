@@ -1,7 +1,7 @@
 import { VueQueryPlugin, type QueryClient } from "@tanstack/vue-query";
 import { createApp, type App, type ComponentPublicInstance } from "vue";
 import {createWidgetInstanceId} from "@/app/create-widget-instance-id";
-import {offrePortalTargetKey} from "@/app/offre-portal-target";
+import {offrePortalTargetKey} from "@/lib/offre-portal-target";
 import { createWidgetQueryClient } from "@/app/create-widget-query-client";
 import fixedDirective from "@/app/fixed-directive";
 import OffreWidgetRoot from "@/offre/components/OffreWidgetRoot/OffreWidgetRoot.vue";

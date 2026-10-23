@@ -1,10 +1,37 @@
 # Анализ проекта Offre Widget
 
-Дата проверки: 2 сентября 2026 года.
+Дата исходной проверки: 2 сентября 2026 года. Baseline актуализирован 7 октября 2026 года.
 
 Этот документ дополняет [PROJECT_GRAPH.md](./PROJECT_GRAPH.md): граф описывает структуру и поток данных, а здесь зафиксированы оценка качества кода, архитектурные риски, направления оптимизации и отдельное расследование долгой загрузки карточек отелей.
 
 План реализации frontend-изменений вынесен в [FRONTEND_REFACTORING_PLAN.md](./FRONTEND_REFACTORING_PLAN.md).
+
+## Актуальный baseline
+
+Проверка 7 октября 2026 года зафиксировала состояние перед упрощением архитектуры:
+
+- TypeScript: `vue-tsc --noEmit -p tsconfig.app.json` — успешно.
+- Vitest: `51` файл, `164` теста — успешно.
+- Playwright: `6` browser smoke-сценариев — успешно.
+- Production build: JS `449.53 kB` (`124.43 kB gzip`), CSS `91.25 kB` (`13.96 kB gzip`).
+- Рабочее дерево перед началом спринта было чистым: `main...origin/main`.
+
+Baseline покрывает lifecycle нескольких экземпляров, CSS isolation, portals, ранний bootstrap, performance marks, query/cache reset и переходы products state `idle -> loading -> success -> partial/empty/error`.
+
+Исторические находки ниже сохранены вместе со статусами. Сетевые измерения от 2 сентября и приведённые возле них абсолютные времена повторно не измерялись.
+
+## Итог после архитектурных спринтов
+
+Проверка 7 октября 2026 года после завершения спринтов 1–6:
+
+- TypeScript и production build — успешно.
+- Vitest: `51` файл, `169` тестов — успешно.
+- Playwright: `6` browser smoke-сценариев — успешно.
+- Production build: JS `452.19 kB` (`124.80 kB gzip`), CSS `91.25 kB` (`13.96 kB gzip`).
+- Обратные feature/UI imports в `src/app` и циклический products query/cache bridge устранены.
+- Корневой SFC оставлен render-shell; orchestration сосредоточена в `useOffreWidgetController`.
+
+Архитектура не выглядит перегруженной слоями: новые controller-границы заменили неявные связи, а не добавили параллельные источники состояния. Основные оставшиеся риски изолированы и могут развиваться независимо: B2C runtime contracts, повторяющиеся list/map presentation branches и статическая доставка map-кода.
 
 ## Итоговая оценка
 
@@ -32,6 +59,8 @@
 
 ### P1. Режим цен отеля на карте масштабирует запросы по количеству отелей
 
+Статус: исправлено 7 октября 2026 года; finding сохранён как часть исходного аудита.
+
 `useOffreMapHotelOffers.ts` создаёт отдельный hotel-only запрос для каждого продукта карты с concurrency `6`. Cleanup watcher запрещает устаревшим результатам обновлять state, но не передаёт `AbortSignal` в `hotelPriceSearchList`, поэтому сетевые запросы продолжают выполняться после смены фильтра или режима.
 
 Что делать:
@@ -42,6 +71,8 @@
 4. Учитывать, что глобальный `retry: 1` может повторить каждый неудачный запрос.
 
 ### P2. Map-flow скрывает bootstrap-ошибки
+
+Статус: исправлено 7 октября 2026 года; map-ветка отображает ошибки hotels info и departures до пустого состояния.
 
 List-ветка `OffreWidgetRoot.vue` отдельно показывает ошибки загрузки справочника отелей и городов вылета. В map-ветке этих состояний нет. Если в persistence сохранён режим карты, bootstrap-ошибка может выглядеть как пустая карта вместо понятного сообщения.
 
@@ -55,9 +86,9 @@ Vitest/jsdom хорошо покрывает composables и компоненты
 
 ### P3. Корневая оркестрация становится неявной state machine
 
-`OffreWidgetRoot.vue` связывает множество composables и отдельно описывает list/map состояния. В `useOffreProductsDataState.ts` cache получает getters будущего query state через промежуточный `shallowRef`, после чего query создаётся и записывается обратно. Схема рабочая и покрыта тестами, но повышает стоимость изменений.
+Статус: основная orchestration-нагрузка вынесена в `useOffreWidgetController`; `OffreWidgetRoot.vue` оставлен render-shell. Циклическая связь products query/cache также устранена: cache controller сначала предоставляет независимую fetch policy, затем принимает созданный query state через явный `connectQueryState`.
 
-Рекомендуемое направление — не полный rewrite, а постепенное выделение controller/state-machine слоя с явными событиями `filtersChanged`, `loadMore`, `viewChanged` и одним владельцем переходов products state.
+Оставшийся риск — повторяющиеся list/map result-ветки в template. Их можно унифицировать отдельным шагом после фиксации текущей controller-границы, не смешивая перенос orchestration с изменением UI state model.
 
 ### P3. Код карты входит в list-only IIFE bundle
 
@@ -181,7 +212,7 @@ batch/UI overhead ~= products totalDurationMs - max/request durations
 2. Разделить map/list delivery, если IIFE-контракт позволяет отдельную сборку.
 3. Добавить runtime-валидацию B2C DTO.
 
-## Проверки на момент анализа
+## Проверки исходного анализа
 
 - Vitest: `46` файлов, `141` тест — успешно.
 - `vue-tsc --noEmit` — успешно.

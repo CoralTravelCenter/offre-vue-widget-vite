@@ -4,6 +4,7 @@ export {
   hotelPriceSearchList,
   listDepartureLocations,
   listHotelsInfo,
+  logOffreDebug,
   packagePriceSearchList,
   PRICE_SEARCH_TIMEOUT_MS,
   shouldDebugOffreRequests

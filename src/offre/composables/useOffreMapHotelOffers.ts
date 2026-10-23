@@ -13,10 +13,12 @@ const MAP_HOTEL_OFFERS_CONCURRENCY = 6;
 export function useOffreMapHotelOffers(params: {
   products: MaybeRefOrGetter<B2CProduct[]>;
   searchOptions: MaybeRefOrGetter<NormalizedOffreWidgetOptions>;
+  requestedHotelIds: MaybeRefOrGetter<string[]>;
 }) {
   const queryClient = useQueryClient();
   const products = computed(() => toValue(params.products));
   const searchOptions = computed(() => toValue(params.searchOptions));
+  const requestedHotelIds = computed(() => toValue(params.requestedHotelIds));
 
   const mapOfferMode = ref<"package" | "hotel">("package");
   const hotelOffersByHotelId = shallowRef(new Map<string, B2COffer | null>());
@@ -24,11 +26,13 @@ export function useOffreMapHotelOffers(params: {
   const mapOfferLoading = ref(false);
 
   watch(
-    [products, searchOptions, mapOfferMode],
-    async ([nextProducts, nextSearchOptions, offerMode], _previous, onCleanup) => {
+    [products, searchOptions, mapOfferMode, requestedHotelIds],
+    async ([nextProducts, nextSearchOptions, offerMode, nextRequestedHotelIds], _previous, onCleanup) => {
       let cancelled = false;
+      const abortController = new AbortController();
       onCleanup(() => {
         cancelled = true;
+        abortController.abort();
       });
 
       if (offerMode !== "hotel") {
@@ -40,8 +44,15 @@ export function useOffreMapHotelOffers(params: {
 
       const nextMap = new Map<string, B2COffer | null>();
       const nextLoadingHotelIds = new Set<string>();
-      const tasks = nextProducts.flatMap((product, index) => {
-        const hotelId = String(product.hotel?.id ?? product.hotel?.name ?? index);
+      const productByHotelId = new Map(nextProducts.map((product, index) => {
+        return [String(product.hotel?.id ?? product.hotel?.name ?? index), product] as const;
+      }));
+      const tasks = nextRequestedHotelIds.flatMap((hotelId) => {
+        const product = productByHotelId.get(hotelId);
+
+        if (!product) {
+          return [];
+        }
 
         const searchCriterias = buildHotelOfferSearchCriterias({
           hotel: product.hotel,
@@ -63,7 +74,9 @@ export function useOffreMapHotelOffers(params: {
               staleTime: offreQueryConfig.hotelOffer.staleTime,
               gcTime: offreQueryConfig.hotelOffer.gcTime,
               queryFn: async () => {
-                const response = await hotelPriceSearchList(searchCriterias);
+                const response = await hotelPriceSearchList(searchCriterias, {
+                  signal: abortController.signal
+                });
                 return response.result.products?.[0]?.offers?.[0] ?? null;
               }
             });

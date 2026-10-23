@@ -17,16 +17,16 @@ function toggleViewMode() {
 	<Button
 			type="button"
 			variant="outline"
-			size="brand"
+			size="icon-lg"
 			:aria-label="isListMode ? 'Переключить на карту' : 'Переключить на список'"
 			:class="[
-				'offre-view-mode-switch',
+				'offre-view-mode-switch p-0',
 				isListMode ? 'offre-view-mode-switch--list' : 'offre-view-mode-switch--map'
 			]"
 			@click="toggleViewMode"
 	>
-		<MapPinned v-if="isListMode" class="offre-view-mode-switch__icon"/>
-		<List v-else class="offre-view-mode-switch__icon"/>
+		<MapPinned v-if="isListMode" class="offre-view-mode-switch__icon size-4"/>
+		<List v-else class="offre-view-mode-switch__icon size-4"/>
 	</Button>
 </template>
 

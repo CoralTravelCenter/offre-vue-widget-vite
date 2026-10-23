@@ -13,7 +13,8 @@ flowchart LR
     Normalize["src/offre/lib/payload-*<br/>sanitize + normalize"]
     Brand["src/brands/*<br/>Coral / Sunmar themes"]
     QueryClient["TanStack QueryClient<br/>+ sessionStorage persisters"]
-    Root["OffreWidgetRoot.vue<br/>feature orchestrator"]
+    Root["OffreWidgetRoot.vue<br/>render shell"]
+    Controller["useOffreWidgetController<br/>feature orchestrator"]
     API["src/offre/api-client.ts<br/>/endpoints/*"]
     B2C["B2C API"]
     UI["List / Map / states"]
@@ -23,9 +24,9 @@ flowchart LR
     App --> Normalize
     App --> Brand
     App --> QueryClient
-    App --> Root
-    Root --> API --> B2C
-    QueryClient <--> Root
+    App --> Root --> Controller
+    Controller --> API --> B2C
+    Controller <--> QueryClient
     Root --> UI
 ```
 
@@ -34,7 +35,7 @@ flowchart LR
 1. Хост кладёт сырой payload в `script[type="application/json"][data-offre-vue-test]`.
 2. `src/widget/entry.ts` находит script, санитизирует payload и управляет lifecycle.
 3. `src/app/create-offre-widget-app.ts` нормализует payload, выбирает бренд, создаёт QueryClient и Vue app.
-4. `OffreWidgetRoot.vue` связывает фильтры, запросы, кэш, пагинацию, persistence и UI.
+4. `useOffreWidgetController` связывает фильтры, запросы, кэш, пагинацию и persistence; `OffreWidgetRoot.vue` отображает полученный view model.
 
 ## Границы модулей
 
@@ -63,11 +64,13 @@ flowchart TB
 
 ## Оркестрация корневого виджета
 
-`src/offre/components/OffreWidgetRoot/OffreWidgetRoot.vue` — главный узел проекта.
+`src/offre/composables/useOffreWidgetController.ts` — главный orchestration-узел проекта. `OffreWidgetRoot.vue` остаётся render-shell.
 
 ```mermaid
 flowchart TB
     Props["normalized props<br/>brand / options / hotels"]
+    Controller["useOffreWidgetController<br/>orchestration boundary"]
+    RootShell["OffreWidgetRoot<br/>render shell"]
     Visibility["useOffreWidgetVisibilityState<br/>lazy start"]
     Filters["useOffreFiltersQueryState<br/>hotels info / departures / selection"]
     UIState["useOffreWidgetUiState<br/>guests + effective options"]
@@ -83,8 +86,9 @@ flowchart TB
     List["OffreOffersList"]
     Map["OffreMapView"]
 
-    Props --> Visibility --> Filters
-    Props --> UIState --> Session
+    Props --> Controller
+    Controller --> Visibility --> Filters
+    Controller --> UIState --> Session
     Filters --> UIState
     Filters --> Runtime
     Session --> Paging --> Runtime
@@ -103,6 +107,10 @@ flowchart TB
     Products --> Map
     Layout --> Map
     Results --> Map
+    Controller --> RootShell
+    RootShell --> Controls
+    RootShell --> List
+    RootShell --> Map
 ```
 
 ## Поток данных офферов
@@ -112,7 +120,7 @@ sequenceDiagram
     participant Root as OffreWidgetRoot
     participant Filters as useOffreFiltersQueryState
     participant Data as useOffreProductsDataState
-    participant Cache as useOffreProductsCacheState
+    participant Cache as useOffreProductsCacheController
     participant Query as useOffreProductsQuery
     participant Builder as search-criterias
     participant API as api-client
@@ -123,12 +131,13 @@ sequenceDiagram
     API-->>Filters: directories + departures
     Filters-->>Root: matchedHotels + selections
     Root->>Data: matched/visible hotels + filters + page
-    Data->>Cache: ask whether region/page is already covered
+    Data->>Cache: create cache and coverage policy
     Cache-->>Data: shouldFetchRegionProducts
     Data->>Query: enabled + effective hotels
     Query->>Builder: build descriptors and criterias
     Query->>API: package / only-hotel requests concurrently
     API-->>Query: products + reference + partial/error metadata
+    Data->>Cache: connect created query state
     Query-->>Cache: products + queried hotel ids + request state
     Cache-->>Data: regionProducts + mapProducts + effective state
     Data-->>Root: stable view model
@@ -138,8 +147,8 @@ sequenceDiagram
 ### Важная семантика
 
 - `useOffreProductsQuery.ts` отвечает за один фактический batch-запрос и его raw request state.
-- `useOffreProductsCacheState.ts` накапливает продукты между страницами/регионами и решает, надо ли запрашивать ещё.
-- `useOffreProductsDataState.ts` — фасад между query и cache; наружу лучше зависеть от него, а не связывать эти два composable напрямую.
+- `useOffreProductsCacheState.ts` предоставляет controller: он накапливает продукты между страницами/регионами и вычисляет fetch policy до подключения query state.
+- `useOffreProductsDataState.ts` — владелец products lifecycle: создаёт cache controller, затем query и явно соединяет их через `connectQueryState`; наружу лучше зависеть от этого фасада.
 - `regionProductsSource` ограничен видимыми отелями списка; `mapProductsSource` содержит продукты всей выбранной группы.
 - `partial` не равен `success` и не должен помечать все queried hotel ids как загруженные.
 
@@ -189,7 +198,7 @@ flowchart TB
 flowchart LR
     MapView["OffreMapView.vue"]
     ViewState["useOffreMapViewState<br/>display points + overlay model"]
-    HotelOffers["useOffreMapHotelOffers<br/>package/hotel prices"]
+    HotelOffers["useOffreMapHotelOffers<br/>priority hotel prices + abort"]
     Selection["useOffreMapSelection<br/>active hotel + popup"]
     Location["useOffreMapLocation<br/>center / fit / active point"]
     PureMap["lib/offre-map.ts<br/>pure transformations"]
@@ -206,16 +215,18 @@ flowchart LR
     MapView --> YMaps
 ```
 
+В режиме hotel-price карта запрашивает активный отель первым и не более четырёх начальных элементов sidebar. Смена фильтров, режима или приоритетов отменяет предыдущую группу через `AbortSignal`; для остальных точек сохраняется package-price fallback.
+
 ## Где что менять
 
 | Задача | Начать с | Соседние узлы |
 |---|---|---|
 | Embed, повторный mount, unmount, DOM markers | `src/widget/entry.ts` | `src/widget/entry.test.ts`, `src/env.d.ts` |
-| Создание Vue app, plugins, query client, portal | `src/app/create-offre-widget-app.ts` | `create-widget-query-client.ts`, `offre-portal-target.ts` |
+| Создание Vue app, plugins, query client, portal | `src/app/create-offre-widget-app.ts` | `create-widget-query-client.ts`, `src/lib/offre-portal-target.ts` |
 | Sticky navigation | `src/app/fixed-directive.ts` | `fixed-directive.helpers.ts`, `useOffreWidgetLayoutState.ts` |
 | Coral/Sunmar и theme variants | `src/brands/registry.ts` | `coral.ts`, `sunmar.ts`, соответствующие CSS |
 | Payload contract и нормализация | `src/widget/types.ts` | `src/offre/lib/payload-*.ts` |
-| Корневая UI-оркестрация | `OffreWidgetRoot.vue` | `useOffreWidget*State.ts` |
+| Корневая UI-оркестрация | `useOffreWidgetController.ts` | `OffreWidgetRoot.vue`, `useOffreWidget*State.ts` |
 | Регионы, города вылета, timeframe | `useOffreFiltersQueryState.ts` | `filter-state-*.ts`, `timeframes.ts` |
 | Search criterias B2C | `src/offre/lib/search-criterias.ts` | `search-criterias-builder/common/helpers/types.ts` |
 | HTTP endpoints и transport errors | `src/offre/api-client.ts` | `api-types.ts`, `api.ts` |

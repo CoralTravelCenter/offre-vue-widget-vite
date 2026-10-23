@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {useMediaQuery} from "@vueuse/core";
-import {computed, onMounted, reactive, ref, shallowRef, type ComputedRef} from "vue";
+import {computed, onMounted, reactive, ref, shallowRef, watch} from "vue";
 import type {B2CPriceSearchReference, B2CProduct} from "@/offre/api";
 import OffreMapClusterBadge from "@/offre/components/results/OffreMapClusterBadge/OffreMapClusterBadge.vue";
 import OffreMapMarker from "@/offre/components/results/OffreMapMarker/OffreMapMarker.vue";
@@ -9,12 +9,15 @@ import OffreMapSidebar from "@/offre/components/results/OffreMapSidebar/OffreMap
 import {useOffreMapHotelOffers} from "@/offre/composables/useOffreMapHotelOffers";
 import {useOffreMapLocation} from "@/offre/composables/useOffreMapLocation";
 import {useOffreMapSelection} from "@/offre/composables/useOffreMapSelection";
-import {useOffreMapViewState} from "@/offre/composables/useOffreMapViewState";
+import {
+	useOffreMapOverlayState,
+	useOffreMapPointsState
+} from "@/offre/composables/useOffreMapViewState";
 import type {NormalizedOffreWidgetOptions} from "@/offre/lib/payload";
 import {
 	getMapClusterPriceRange,
 	normalizeMapCoordinate,
-	type OffreMapSearchPoint
+	resolveMapHotelOfferRequestIds
 } from "@/offre/lib/offre-map";
 import {
 	createYmapsOptions,
@@ -82,6 +85,7 @@ const ymapsInitialized = ref(false);
 const map = shallowRef();
 const clusterer = shallowRef();
 const hotelSearchQuery = ref("");
+const requestedHotelIds = shallowRef<string[]>([]);
 const lastAutoLocationKey = ref("");
 const hostname = typeof window === "undefined" ? "" : window.location.hostname;
 const showBottomMapOverlay = useMediaQuery("(max-width: 1023px)");
@@ -97,22 +101,18 @@ const {
 	mapOfferLoading
 } = useOffreMapHotelOffers({
 	products: computed(() => props.visibleProducts),
-	searchOptions: computed(() => props.searchOptions)
+	searchOptions: computed(() => props.searchOptions),
+	requestedHotelIds
 });
 
-let activeMapPointRef: ComputedRef<OffreMapSearchPoint | null> | null = null;
-
-const mapViewState = useOffreMapViewState({
+const mapPointsState = useOffreMapPointsState({
 	visibleProductsSource: () => props.visibleProducts,
 	hotelOffersByHotelIdSource: hotelOffersByHotelId,
 	loadingHotelIdsSource: loadingHotelIds,
 	mapOfferModeSource: mapOfferMode,
 	pricingModeSource: () => props.pricingMode,
 	hostnameSource: () => hostname,
-	hotelSearchQuerySource: hotelSearchQuery,
-	activeMapPointSource: () => activeMapPointRef?.value ?? null,
-	productReferenceSource: () => props.productReference,
-	selectedDepartureNameSource: () => props.selectedDepartureName
+	hotelSearchQuerySource: hotelSearchQuery
 });
 
 const {
@@ -120,10 +120,8 @@ const {
 	searchFilteredMapPoints,
 	searchFilteredMapPointsByHotelId,
 	searchFilteredHotelIds,
-	activeMapOverlayModel,
-	overlayBounds,
 	hasBaseMapPoints
-} = mapViewState;
+} = mapPointsState;
 
 const {
 	activeHotelId,
@@ -140,7 +138,29 @@ const {
 		lastAutoLocationKey.value = value;
 	}
 });
-activeMapPointRef = activeMapPoint;
+
+const {
+	activeMapOverlayModel,
+	overlayBounds
+} = useOffreMapOverlayState({
+	activeMapPointSource: activeMapPoint,
+	productReferenceSource: () => props.productReference,
+	selectedDepartureNameSource: () => props.selectedDepartureName
+});
+
+watch(
+	[searchFilteredMapPoints, activeHotelId, mapOfferMode],
+	([points, nextActiveHotelId, offerMode]) => {
+		const nextHotelIds = offerMode === "hotel"
+			? resolveMapHotelOfferRequestIds(points, nextActiveHotelId)
+			: [];
+
+		if (nextHotelIds.join("|") !== requestedHotelIds.value.join("|")) {
+			requestedHotelIds.value = nextHotelIds;
+		}
+	},
+	{immediate: true}
+);
 
 useOffreMapLocation({
 	ymapsInitialized,

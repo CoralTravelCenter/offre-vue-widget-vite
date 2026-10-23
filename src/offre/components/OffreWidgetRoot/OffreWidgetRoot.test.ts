@@ -238,15 +238,18 @@ vi.mock("@/offre/composables/useOffreProductsQuery", () => ({
 }));
 
 vi.mock("@/offre/composables/useOffreProductsCacheState", () => ({
-  useOffreProductsCacheState: () => ({
-    regionProductsSource: mocks.regionProductsSource,
-    mapProductsSource: mocks.mapProductsSource,
-    productReferenceSource: mocks.productReferenceSource,
-    effectiveRequestState: mocks.effectiveRequestState,
-    effectiveProductsError: mocks.effectiveProductsError,
-    effectiveNoMatchedProducts: mocks.effectiveNoMatchedProducts,
+  useOffreProductsCacheController: () => ({
     shouldFetchRegionProducts: mocks.shouldFetchRegionProducts,
-    hasBootstrappedActiveRegion: mocks.manualRef(false)
+    connectQueryState: () => ({
+      regionProductsSource: mocks.regionProductsSource,
+      mapProductsSource: mocks.mapProductsSource,
+      productReferenceSource: mocks.productReferenceSource,
+      effectiveRequestState: mocks.effectiveRequestState,
+      effectiveProductsError: mocks.effectiveProductsError,
+      effectiveNoMatchedProducts: mocks.effectiveNoMatchedProducts,
+      shouldFetchRegionProducts: mocks.shouldFetchRegionProducts,
+      hasBootstrappedActiveRegion: mocks.manualRef(false)
+    })
   })
 }));
 
@@ -550,6 +553,24 @@ describe("OffreWidgetRoot", () => {
 
     expect(notice?.textContent).toContain("Упс! Что-то пошло не так.");
     expect(notice?.textContent).toContain("Не удалось загрузить города вылета");
+    expect(notice?.textContent).toContain("error");
+
+    view.unmount();
+  });
+
+  it("renders bootstrap errors in map mode", async () => {
+    mocks.hotelsInfoError.value = true;
+    mocks.hasActivatedMapView.value = true;
+
+    const view = await mountRoot();
+    const switchButton = view.container.querySelector("[data-testid='view-mode-switch']") as HTMLButtonElement;
+    switchButton.click();
+    await nextTick();
+
+    const mapResults = view.container.querySelector(".offre-widget__results--map");
+    const notice = mapResults?.querySelector("[data-testid='results-state-notice']");
+
+    expect(notice?.textContent).toContain("Не удалось загрузить данные по отелям");
     expect(notice?.textContent).toContain("error");
 
     view.unmount();

@@ -77,6 +77,11 @@ describe("useOffreProductsCacheState helpers", () => {
       { hotel: { id: "101" }, offers: [{ price: { amount: 500 } }] },
       { hotel: { id: "202" }, offers: [{ price: { amount: 800 } }] }
     ]);
+
+    expect(mergeCachedProducts(
+      [createProduct("202", 800), createProduct("303", 900)],
+      [createProduct("101", 500), createProduct("202", 700)]
+    ).map((product) => product.hotel?.id)).toEqual(["202", "303", "101"]);
   });
 
   it("resolves cache persistence and bootstrap transitions", () => {

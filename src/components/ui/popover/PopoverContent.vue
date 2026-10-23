@@ -4,7 +4,7 @@ import {PopoverContent, PopoverPortal, useForwardPropsEmits,} from "reka-ui"
 import type {HTMLAttributes} from "vue"
 import {inject} from "vue"
 import {reactiveOmit} from "@vueuse/core"
-import {offrePortalTargetKey} from "@/app/offre-portal-target";
+import {offrePortalTargetKey} from "@/lib/offre-portal-target";
 import {cn} from '@/lib/utils'
 
 defineOptions({

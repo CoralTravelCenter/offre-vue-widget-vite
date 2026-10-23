@@ -1,7 +1,7 @@
 import "@/styles/style.css";
 import type {MountedOffreWidget as CoreMountedOffreWidget} from "@/app/create-offre-widget-app";
 import {mountOffreWidget} from "@/app/create-offre-widget-app";
-import { shouldDebugOffreRequests } from "@/offre/api";
+import { logOffreDebug } from "@/offre/api";
 import {sanitizeWidgetPayload} from "@/offre/lib/payload";
 import { isPlainObject } from "@/offre/lib/payload-utils";
 import type {WidgetPayload} from "@/widget/types";
@@ -51,14 +51,6 @@ function errorWidget(message: string, details?: unknown) {
     }
 
     console.error(`OffreWidget: ${message}`, details);
-}
-
-function logWidgetDebug(message: string, details: Record<string, unknown>) {
-    if (!shouldDebugOffreRequests()) {
-        return;
-    }
-
-    console.info(`OffreWidget: ${message} ${JSON.stringify(details)}`);
 }
 
 function normalizeWidgetPayload(rawPayload: unknown): WidgetPayload | null {
@@ -131,7 +123,10 @@ function getOrCreateWidgetRoot(scriptElement: HTMLScriptElement) {
         existingRoot instanceof HTMLElement
         && existingRoot.getAttribute(WIDGET_ROOT_ATTR) === "true"
     ) {
-        return existingRoot;
+        return {
+            rootElement: existingRoot,
+            created: false
+        };
     }
 
     const rootElement = document.createElement("div");
@@ -144,7 +139,10 @@ function getOrCreateWidgetRoot(scriptElement: HTMLScriptElement) {
     scriptElement.style.display = "none";
     rootElement.append(scriptElement, mountElement);
 
-    return rootElement;
+    return {
+        rootElement,
+        created: true
+    };
 }
 
 function getWidgetMountElement(rootElement: HTMLElement) {
@@ -218,7 +216,7 @@ export function mountOffreWidgetFromScript(
     const existingWidget = getExistingMountedWidget(scriptElement);
 
     if (existingWidget) {
-        logWidgetDebug("reuse mounted widget", {
+        logOffreDebug("reuse mounted widget", {
             instanceId: existingWidget.instanceId,
             scriptMountedAttr: scriptElement.getAttribute(WIDGET_SCRIPT_MOUNTED_ATTR) === "true"
         });
@@ -231,7 +229,7 @@ export function mountOffreWidgetFromScript(
         return null;
     }
 
-    const rootElement = getOrCreateWidgetRoot(scriptElement);
+    const { rootElement, created: rootCreated } = getOrCreateWidgetRoot(scriptElement);
     const mountElement = getWidgetMountElement(rootElement);
 
     try {
@@ -249,7 +247,7 @@ export function mountOffreWidgetFromScript(
         mountedWidgetsByInstanceId.set(bootstrappedWidget.instanceId, bootstrappedWidget);
         markScriptAsMounted(scriptElement, bootstrappedWidget.instanceId);
         markRootAsMounted(rootElement, bootstrappedWidget.instanceId);
-        logWidgetDebug("mount widget", {
+        logOffreDebug("mount widget", {
             instanceId: bootstrappedWidget.instanceId,
             hotelCount: Array.isArray(payload.hotels) ? payload.hotels.length : 0,
             scriptMountedAttr: true
@@ -257,7 +255,10 @@ export function mountOffreWidgetFromScript(
 
         return bootstrappedWidget;
     } catch (error) {
-        rootElement.remove();
+        if (rootCreated) {
+            scriptElement.style.display = "";
+            rootElement.replaceWith(scriptElement);
+        }
         errorWidget("failed to mount widget", error);
         return null;
     }
@@ -266,7 +267,7 @@ export function mountOffreWidgetFromScript(
 export function bootstrapOffreWidgets(root: ParentNode = document): BootstrappedOffreWidget[] {
     const widgetScripts = getWidgetScripts(root);
 
-    logWidgetDebug("bootstrap widgets", {
+    logOffreDebug("bootstrap widgets", {
         scriptCount: widgetScripts.length,
         scripts: widgetScripts.map((scriptElement, index) => describeScriptElement(scriptElement, index))
     });
@@ -285,7 +286,7 @@ export function unmountOffreWidget(target: UnmountTarget): boolean {
     }
 
     cleanupMountedWidget(scriptElement, mountedWidget);
-    logWidgetDebug("unmount widget", {
+    logOffreDebug("unmount widget", {
         instanceId: mountedWidget.instanceId
     });
 

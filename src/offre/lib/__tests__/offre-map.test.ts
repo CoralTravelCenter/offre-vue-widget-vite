@@ -4,7 +4,8 @@ import {
   buildHotelIdSet,
   buildMapPointsLocationKey,
   buildMapSearchPoints,
-  buildPointsByHotelId
+  buildPointsByHotelId,
+  resolveMapHotelOfferRequestIds
 } from "@/offre/lib/offre-map";
 
 describe("offre-map helpers", () => {
@@ -68,6 +69,51 @@ describe("offre-map helpers", () => {
     expect(points[0]?.currentPriceLabel).toContain("₽");
     expect(buildPointsByHotelId(points).get("10")).toBe(points[0]);
     expect(buildHotelIdSet(points).has("10")).toBe(true);
+  });
+
+  it("keeps the package offer as a fallback when a hotel-only offer is unavailable", () => {
+    const basePoints = buildBaseMapPoints([{
+      hotel: {
+        id: 10,
+        name: "Hotel Alpha",
+        coordinates: { latitude: "27.2", longitude: "33.8" }
+      },
+      offers: [{
+        price: { amount: 120000 },
+        stayNights: 6,
+        rooms: [{ passengers: [{ passengerType: 0, age: 20 }] }]
+      }]
+    }]);
+
+    const points = buildMapSearchPoints({
+      points: basePoints,
+      hotelOffersByHotelId: new Map(),
+      loadingHotelIds: new Set(),
+      mapOfferMode: "hotel",
+      pricingMode: "default",
+      hostname: "example.com"
+    });
+
+    expect(points[0]?.currentPriceValue).toBe(120000);
+    expect(points[0]?.isLoadingPrice).toBe(false);
+  });
+
+  it("prioritizes the active hotel and limits initial sidebar hotel requests", () => {
+    const points = ["101", "202", "303", "404", "505", "606"].map((hotelId) => ({ hotelId }));
+
+    expect(resolveMapHotelOfferRequestIds(points, "505")).toEqual([
+      "505",
+      "101",
+      "202",
+      "303",
+      "404"
+    ]);
+    expect(resolveMapHotelOfferRequestIds(points, "202")).toEqual([
+      "202",
+      "101",
+      "303",
+      "404"
+    ]);
   });
 
   it("builds a stable location key regardless of point order", () => {

@@ -96,4 +96,35 @@ describe("useOffreLoadMoreState", () => {
     expect(currentPage.value).toBe(1);
     expect(state.loadMoreIssueMessage.value).toContain("Не удалось загрузить");
   });
+
+  it("keeps the requested page while more hotel candidates can fill it", async () => {
+    const currentPage = ref(2);
+    const productsFetching = ref(true);
+    const backfillPending = ref(true);
+
+    const state = useOffreLoadMoreState({
+      currentPageRef: currentPage,
+      canLoadMoreSource: computed(() => true),
+      totalProductsSource: computed(() => 20),
+      paginatedProductsLengthSource: computed(() => 8),
+      productsFetchingSource: productsFetching,
+      productsErrorSource: computed(() => false),
+      productsPartialSource: computed(() => false),
+      noMatchedProductsSource: computed(() => false),
+      backfillPendingSource: backfillPending,
+      pageSize: 5
+    });
+
+    state.handleLoadMore();
+    productsFetching.value = false;
+    await nextTick();
+
+    expect(currentPage.value).toBe(3);
+    expect(state.loadMoreIssueMessage.value).toBe("");
+
+    productsFetching.value = true;
+    await nextTick();
+
+    expect(state.loadMoreSkeletonItems.value).toBe(5);
+  });
 });

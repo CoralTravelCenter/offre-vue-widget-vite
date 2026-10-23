@@ -9,7 +9,7 @@ import {
   SelectViewport,
   useForwardPropsEmits,
 } from "reka-ui"
-import { offrePortalTargetKey } from "@/app/offre-portal-target";
+import { offrePortalTargetKey } from "@/lib/offre-portal-target";
 import { cn } from '@/lib/utils'
 import { SelectScrollDownButton, SelectScrollUpButton } from "."
 

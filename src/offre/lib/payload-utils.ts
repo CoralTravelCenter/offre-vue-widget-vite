@@ -1,8 +1,7 @@
 import type { WidgetHotelEntry, WidgetRoomCriteria } from "@/widget/types";
+import { isPlainObject } from "@/lib/type-guards";
 
-export function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
+export { isPlainObject } from "@/lib/type-guards";
 
 function isPassenger(value: unknown): value is { passengerType: number; age: number } {
   return isPlainObject(value)

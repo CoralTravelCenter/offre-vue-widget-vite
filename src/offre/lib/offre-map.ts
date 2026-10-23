@@ -144,7 +144,7 @@ export function buildMapSearchPoints(params: {
   return params.points.map<OffreMapSearchPoint>((point) => {
     const isLoadingPrice = params.mapOfferMode === "hotel" && params.loadingHotelIds.has(point.hotelId);
     const effectiveOffer = params.mapOfferMode === "hotel"
-      ? (isLoadingPrice ? null : params.hotelOffersByHotelId.get(point.hotelId) ?? null)
+      ? (isLoadingPrice ? null : params.hotelOffersByHotelId.get(point.hotelId) ?? point.packageOffer)
       : point.packageOffer;
     const passengersCount = getOfferPassengersCount(effectiveOffer);
     const stayNights = Number(effectiveOffer?.stayNights) || 0;
@@ -176,6 +176,17 @@ export function buildPointsByHotelId<TPoint extends { hotelId: string }>(points:
     accumulator.set(point.hotelId, point);
     return accumulator;
   }, new Map<string, TPoint>());
+}
+
+export function resolveMapHotelOfferRequestIds(
+  points: Array<{ hotelId: string }>,
+  activeHotelId: string | null,
+  sidebarLimit = 4
+) {
+  return Array.from(new Set([
+    activeHotelId,
+    ...points.slice(0, sidebarLimit).map((point) => point.hotelId)
+  ].filter((hotelId): hotelId is string => Boolean(hotelId))));
 }
 
 export function buildHotelIdSet(points: Array<{ hotelId: string }>) {

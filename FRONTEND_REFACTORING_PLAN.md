@@ -11,6 +11,23 @@
 | 3. Bootstrap/products activation | Выполнен | Справочники активируются на расстоянии `1000px`, а поиск цен сохраняет viewport-порог `240px`. |
 | 4. Retry, timeout и cancellation | Выполнен | Глобальный retry отключён; bootstrap ограничен одним retry для transient-сбоев, price search — timeout `15 s` без retry, list-query потребляет `AbortSignal`. |
 | 5. Image loading и visual readiness | Выполнен | Первая карточка получает priority image, остальные загружаются лениво; ошибки изображения переключаются на placeholder без повторного запроса. |
+| 6. Архитектурный baseline | Выполнен | Зафиксированы переходы result-state, актуальные test/build метрики и зелёный browser smoke перед изменением границ модулей. |
+| 7. Направление зависимостей | Выполнен | Domain-утилита city spelling перенесена в `offre/lib`, portal-контракт — в `src/lib`; обратные импорты из feature/UI в `app` устранены. |
+| 8. Map request lifecycle | Выполнен | Hotel-only запросы ограничены активным и первыми четырьмя отелями sidebar, отменяются через `AbortSignal`; package fallback и map bootstrap errors сохранены. |
+| 9. Products lifecycle owner | Выполнен | Cache controller вычисляет fetch policy до создания query и затем явно подключает его state; обратный `shallowRef`-мост удалён. |
+| 10. Widget controller boundary | Выполнен | Связка visibility, filters, session, paging, products, layout и result-state перенесена в `useOffreWidgetController`; root оставлен render-shell. |
+| 11. Итоговая архитектурная проверка | Выполнен | Проверены направления зависимостей, lifecycle query/cache/map, production build и полный unit/browser regression. |
+
+## Итог цикла
+
+- Обратных импортов из `offre`, UI и shared-слоёв в `src/app` нет.
+- `OffreWidgetRoot.vue` зависит от одного feature-controller и не координирует query/cache/persistence напрямую.
+- Products lifecycle не использует ссылку на ещё не созданный query state.
+- Map hotel-price группа ограничена приоритетными отелями и физически отменяется через `AbortSignal`.
+- Итоговая проверка: TypeScript и production build успешны; Vitest — `51` файл и `169` тестов; Playwright — `6` сценариев.
+- Production bundle: JS `452.19 kB` (`124.80 kB gzip`), CSS `91.25 kB` (`13.96 kB gzip`).
+
+Отложенные инициативы не блокируют этот цикл: runtime-валидация B2C DTO, унификация повторяющихся list/map template-веток и отдельная delivery-стратегия для map bundle.
 
 ## Цели
 
@@ -89,7 +106,7 @@
 - `src/brands/coral.css`
 - `src/brands/sunmar.css`
 - `src/app/create-offre-widget-app.ts`
-- `src/app/offre-portal-target.ts`
+- `src/lib/offre-portal-target.ts`
 
 ### Критерии готовности
 
@@ -182,6 +199,8 @@
 - Активная карточка получает цену раньше фоновых элементов.
 - Ошибка bootstrap не выглядит как пустая карта.
 
+Результат: `useOffreMapHotelOffers` принимает явный список приоритетных hotel ids и передаёт общий `AbortSignal` текущей группе запросов. При смене products, search options, режима или приоритетов предыдущая группа физически отменяется. `OffreMapView` запрашивает активный отель первым и не более четырёх начальных элементов sidebar; остальные сохраняют package-price fallback. Map-ветка отдельно показывает ошибки hotels info и departures. Политика приоритета, abort и fallback закреплены unit/component-тестами.
+
 ## Этап 4. Укрепить frontend API boundary
 
 ### Задачи
@@ -221,6 +240,8 @@
 4. Сделать выходы repository явными: list products, map products, request state, pagination coverage и commands.
 5. Сохранить TanStack Query как server-state слой, не переносить UI state в query cache.
 
+Результат: `useOffreProductsCacheController` создаётся первым и предоставляет query независимую политику `shouldFetchRegionProducts`. После создания `useOffreProductsQuery` его refs явно подключаются через `connectQueryState`; getters будущего объекта и промежуточный `shallowRef` удалены. Совместимый `useOffreProductsCacheState` сохранён для прямого использования и тестов.
+
 ### 5.2. Выделить widget controller
 
 1. Создать `useOffreWidgetController`, который связывает filters, session, paging, products и layout.
@@ -246,6 +267,8 @@ type OffreResultState =
 ```
 
 5. Удалить дублирующиеся list/map error branches из template через общий state presenter там, где тексты и поведение совпадают.
+
+Результат текущего архитектурного шага: создан `useOffreWidgetController`, который владеет порядком инициализации feature-composables и возвращает root только reactive view model и команды. `OffreWidgetRoot.vue` больше не координирует query/cache/persistence. Унификация list/map state в discriminated union и удаление повторяющихся template-веток не входили в этот спринт.
 
 ### Критерии готовности
 

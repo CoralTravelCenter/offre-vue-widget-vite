@@ -6,7 +6,7 @@
 	min-height: var(--brand-control-height);
 	height: var(--brand-control-height);
 	padding: 0;
-	border-color: var(--brand-control-border);
+	border: 1px solid var(--brand-control-border);
 	border-radius: var(--brand-radius-button);
 	background: var(--brand-card);
 	color: var(--brand-foreground);
@@ -168,11 +168,20 @@
 }
 
 .offre-offer-guests-control__apply {
+	width: 100%;
 	height: var(--brand-control-height-compact);
 	padding: 0 16px;
+	border: none;
 	border-radius: var(--brand-radius-button);
-	font-size: var(--brand-text-body);
-	line-height: var(--brand-leading-control);
+	background: var(--brand-cta-primary, var(--primary));
+	color: var(--brand-cta-primary-foreground, var(--primary-foreground));
+	font-size: var(--brand-text-body, 14px);
+	line-height: var(--brand-leading-button);
+	transition: background-color 0.15s ease;
+}
+
+.offre-offer-guests-control__apply:hover {
+	background: color-mix(in srgb, var(--brand-cta-primary, var(--primary)) 90%, transparent);
 }
 
 @media (min-width: 1024px) {

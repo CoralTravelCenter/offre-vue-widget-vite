@@ -1,6 +1,9 @@
 import { computed, nextTick, ref } from "vue";
 import { describe, expect, it } from "vitest";
-import { useOffreProductsCacheState } from "@/offre/composables/useOffreProductsCacheState";
+import {
+  useOffreProductsCacheController,
+  useOffreProductsCacheState
+} from "@/offre/composables/useOffreProductsCacheState";
 import type { B2CPriceSearchReference, B2CProduct } from "@/offre/api";
 import type { OffreHotelRuntimeEntry, OffreRequestState } from "@/offre/types";
 
@@ -31,6 +34,31 @@ function createProduct(id: string, amount: number): B2CProduct {
 }
 
 describe("useOffreProductsCacheState", () => {
+  it("exposes fetch policy before explicitly connecting query state", () => {
+    const controller = useOffreProductsCacheController({
+      activeRegionIdSource: ref("region-a"),
+      matchedHotelsSource: ref([createHotel("101")]),
+      visibleMatchedHotelsSource: ref([createHotel("101")]),
+      isListPageModeSource: ref(true)
+    });
+
+    expect(controller.shouldFetchRegionProducts.value).toBe(true);
+
+    const state = controller.connectQueryState({
+      productsListSource: ref<B2CProduct[]>([]),
+      productReferenceSource: ref<B2CPriceSearchReference>({}),
+      requestStateSource: ref<OffreRequestState>("idle"),
+      productsErrorSource: ref(false),
+      noMatchedProductsSource: ref(false),
+      queriedHotelIdsSource: ref<string[]>([]),
+      productsDataUpdatedAtSource: ref(0),
+      productsFetchingSource: ref(false)
+    });
+
+    expect(state.shouldFetchRegionProducts).toBe(controller.shouldFetchRegionProducts);
+    expect(state.regionProductsSource.value).toEqual([]);
+  });
+
   it("merges fetched products into cache and exposes region and map slices", async () => {
     const activeRegionId = ref("region-a");
     const matchedHotels = ref([createHotel("101"), createHotel("202")]);
@@ -41,6 +69,7 @@ describe("useOffreProductsCacheState", () => {
     const productsError = ref(false);
     const noMatchedProducts = ref(false);
     const queriedHotelIds = ref<string[]>([]);
+    const productsDataUpdatedAt = ref(0);
     const productsFetching = ref(false);
     const resetSignal = ref(0);
 
@@ -54,6 +83,7 @@ describe("useOffreProductsCacheState", () => {
       productsErrorSource: productsError,
       noMatchedProductsSource: noMatchedProducts,
       queriedHotelIdsSource: queriedHotelIds,
+      productsDataUpdatedAtSource: productsDataUpdatedAt,
       productsFetchingSource: productsFetching,
       isListPageModeSource: computed(() => true),
       resetSignalSource: resetSignal
@@ -63,6 +93,7 @@ describe("useOffreProductsCacheState", () => {
     productReference.value = { meals: { ai: { name: "AI" } } };
     requestState.value = "success";
     queriedHotelIds.value = ["101", "202"];
+    productsDataUpdatedAt.value = 1;
     await nextTick();
 
     expect(state.regionProductsSource.value).toHaveLength(1);
@@ -77,6 +108,50 @@ describe("useOffreProductsCacheState", () => {
 
     expect(state.shouldFetchRegionProducts.value).toBe(false);
     expect(state.hasBootstrappedActiveRegion.value).toBe(true);
+  });
+
+  it("keeps newly visible hotels fetchable until the expanded query returns data", async () => {
+    const firstHotel = createHotel("101");
+    const secondHotel = createHotel("202");
+    const visibleMatchedHotels = ref([firstHotel]);
+    const productsList = ref<B2CProduct[]>([createProduct("101", 500)]);
+    const queriedHotelIds = ref(["101"]);
+    const productsDataUpdatedAt = ref(1);
+    const productsFetching = ref(true);
+
+    const state = useOffreProductsCacheState({
+      activeRegionIdSource: ref("region-a"),
+      matchedHotelsSource: ref([firstHotel, secondHotel]),
+      visibleMatchedHotelsSource: visibleMatchedHotels,
+      productsListSource: productsList,
+      productReferenceSource: computed(() => ({})),
+      requestStateSource: computed<OffreRequestState>(() => "success"),
+      productsErrorSource: computed(() => false),
+      noMatchedProductsSource: computed(() => false),
+      queriedHotelIdsSource: queriedHotelIds,
+      productsDataUpdatedAtSource: productsDataUpdatedAt,
+      productsFetchingSource: productsFetching,
+      isListPageModeSource: computed(() => true)
+    });
+
+    await nextTick();
+    productsFetching.value = false;
+    await nextTick();
+
+    expect(state.shouldFetchRegionProducts.value).toBe(false);
+
+    visibleMatchedHotels.value = [firstHotel, secondHotel];
+    queriedHotelIds.value = ["101", "202"];
+    await nextTick();
+
+    expect(state.shouldFetchRegionProducts.value).toBe(true);
+
+    productsList.value = [createProduct("101", 500), createProduct("202", 700)];
+    productsDataUpdatedAt.value = 2;
+    await nextTick();
+
+    expect(state.regionProductsSource.value).toHaveLength(2);
+    expect(state.shouldFetchRegionProducts.value).toBe(false);
   });
 
   it("falls back to cached regional outcome when live request state is idle", async () => {
@@ -97,6 +172,7 @@ describe("useOffreProductsCacheState", () => {
       productsErrorSource: productsError,
       noMatchedProductsSource: noMatchedProducts,
       queriedHotelIdsSource: computed(() => []),
+      productsDataUpdatedAtSource: computed(() => 0),
       productsFetchingSource: computed(() => false),
       isListPageModeSource: computed(() => true)
     });
@@ -119,6 +195,7 @@ describe("useOffreProductsCacheState", () => {
     const productsList = ref<B2CProduct[]>([]);
     const requestState = ref<OffreRequestState>("idle");
     const queriedHotelIds = ref<string[]>([]);
+    const productsDataUpdatedAt = ref(0);
     const productsFetching = ref(false);
 
     const state = useOffreProductsCacheState({
@@ -131,6 +208,7 @@ describe("useOffreProductsCacheState", () => {
       productsErrorSource: computed(() => false),
       noMatchedProductsSource: computed(() => false),
       queriedHotelIdsSource: queriedHotelIds,
+      productsDataUpdatedAtSource: productsDataUpdatedAt,
       productsFetchingSource: productsFetching,
       isListPageModeSource: computed(() => true)
     });
@@ -139,6 +217,7 @@ describe("useOffreProductsCacheState", () => {
     productsList.value = [createProduct("101", 500)];
     queriedHotelIds.value = ["101"];
     requestState.value = "success";
+    productsDataUpdatedAt.value = 1;
     await nextTick();
 
     productsFetching.value = false;
@@ -154,6 +233,7 @@ describe("useOffreProductsCacheState", () => {
     productsFetching.value = true;
     productsList.value = [createProduct("202", 700)];
     queriedHotelIds.value = ["202"];
+    productsDataUpdatedAt.value = 2;
     await nextTick();
 
     productsFetching.value = false;
@@ -183,6 +263,7 @@ describe("useOffreProductsCacheState", () => {
     const requestState = ref<OffreRequestState>("idle");
     const productsError = ref(false);
     const queriedHotelIds = ref<string[]>([]);
+    const productsDataUpdatedAt = ref(0);
     const productsFetching = ref(false);
 
     const state = useOffreProductsCacheState({
@@ -195,6 +276,7 @@ describe("useOffreProductsCacheState", () => {
       productsErrorSource: productsError,
       noMatchedProductsSource: computed(() => false),
       queriedHotelIdsSource: queriedHotelIds,
+      productsDataUpdatedAtSource: productsDataUpdatedAt,
       productsFetchingSource: productsFetching,
       isListPageModeSource: computed(() => true)
     });
@@ -203,6 +285,7 @@ describe("useOffreProductsCacheState", () => {
     productsList.value = [createProduct("101", 500)];
     queriedHotelIds.value = ["101"];
     requestState.value = "success";
+    productsDataUpdatedAt.value = 1;
     await nextTick();
 
     productsFetching.value = false;
@@ -239,6 +322,7 @@ describe("useOffreProductsCacheState", () => {
       productsErrorSource: computed(() => false),
       noMatchedProductsSource: computed(() => false),
       queriedHotelIdsSource: queriedHotelIds,
+      productsDataUpdatedAtSource: computed(() => 1),
       productsFetchingSource: productsFetching,
       isListPageModeSource: computed(() => true)
     });
@@ -256,6 +340,7 @@ describe("useOffreProductsCacheState", () => {
     const productReference = ref<B2CPriceSearchReference>({});
     const requestState = ref<OffreRequestState>("idle");
     const queriedHotelIds = ref<string[]>([]);
+    const productsDataUpdatedAt = ref(0);
     const productsFetching = ref(false);
 
     const state = useOffreProductsCacheState({
@@ -268,6 +353,7 @@ describe("useOffreProductsCacheState", () => {
       productsErrorSource: computed(() => false),
       noMatchedProductsSource: computed(() => false),
       queriedHotelIdsSource: queriedHotelIds,
+      productsDataUpdatedAtSource: productsDataUpdatedAt,
       productsFetchingSource: productsFetching,
       isListPageModeSource: computed(() => true),
       resetSignalSource: resetSignal
@@ -278,6 +364,7 @@ describe("useOffreProductsCacheState", () => {
     productReference.value = { meals: { ai: { name: "AI" } } };
     queriedHotelIds.value = ["101"];
     requestState.value = "success";
+    productsDataUpdatedAt.value = 1;
     await nextTick();
 
     productsFetching.value = false;

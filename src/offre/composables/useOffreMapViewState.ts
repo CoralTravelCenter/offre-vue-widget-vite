@@ -12,7 +12,7 @@ import {
   type OffreMapSearchPoint
 } from "@/offre/lib/offre-map";
 
-export function useOffreMapViewState(params: {
+interface OffreMapPointsStateParams {
   visibleProductsSource: MaybeRefOrGetter<B2CProduct[]>;
   hotelOffersByHotelIdSource: MaybeRefOrGetter<Map<string, B2COffer | null>>;
   loadingHotelIdsSource: MaybeRefOrGetter<Set<string>>;
@@ -20,10 +20,17 @@ export function useOffreMapViewState(params: {
   pricingModeSource?: MaybeRefOrGetter<unknown>;
   hostnameSource: MaybeRefOrGetter<string>;
   hotelSearchQuerySource: MaybeRefOrGetter<string>;
+}
+
+interface OffreMapOverlayStateParams {
   activeMapPointSource: MaybeRefOrGetter<OffreMapSearchPoint | null>;
   productReferenceSource: MaybeRefOrGetter<B2CPriceSearchReference>;
   selectedDepartureNameSource: MaybeRefOrGetter<string>;
-}) {
+}
+
+type OffreMapViewStateParams = OffreMapPointsStateParams & OffreMapOverlayStateParams;
+
+export function useOffreMapPointsState(params: OffreMapPointsStateParams) {
   const baseMapPoints = computed(() => {
     return buildBaseMapPoints(toValue(params.visibleProductsSource));
   });
@@ -69,6 +76,21 @@ export function useOffreMapViewState(params: {
     return buildHotelIdSet(searchFilteredMapPoints.value);
   });
 
+  const hasBaseMapPoints = computed(() => visibleMapPoints.value.length > 0);
+
+  return {
+    baseMapPoints,
+    visibleMapPoints,
+    sortedVisibleMapPoints,
+    searchFilteredMapPoints,
+    visibleMapPointsByHotelId,
+    searchFilteredMapPointsByHotelId,
+    searchFilteredHotelIds,
+    hasBaseMapPoints
+  };
+}
+
+export function useOffreMapOverlayState(params: OffreMapOverlayStateParams) {
   const activeMapPointHotelStarCount = computed(() => {
     const hotelCategory = getMapReferenceValue<{ starCount?: number }>(
       toValue(params.productReferenceSource),
@@ -121,20 +143,17 @@ export function useOffreMapViewState(params: {
     ];
   });
 
-  const hasBaseMapPoints = computed(() => visibleMapPoints.value.length > 0);
-
   return {
-    baseMapPoints,
-    visibleMapPoints,
-    sortedVisibleMapPoints,
-    searchFilteredMapPoints,
-    visibleMapPointsByHotelId,
-    searchFilteredMapPointsByHotelId,
-    searchFilteredHotelIds,
     activeMapPointHotelStarCount,
     activeMapPointStarItems,
     activeMapOverlayModel,
-    overlayBounds,
-    hasBaseMapPoints
+    overlayBounds
+  };
+}
+
+export function useOffreMapViewState(params: OffreMapViewStateParams) {
+  return {
+    ...useOffreMapPointsState(params),
+    ...useOffreMapOverlayState(params)
   };
 }

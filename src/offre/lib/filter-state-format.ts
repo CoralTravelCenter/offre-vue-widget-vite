@@ -1,4 +1,4 @@
-import { getCityCorrectName } from "@/app/city-spelling";
+import { getCityCorrectName } from "@/offre/lib/city-spelling";
 
 function capitalizeFirst(value: string) {
   const text = String(value ?? "").trim();

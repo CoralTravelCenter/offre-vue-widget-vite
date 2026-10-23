@@ -3,6 +3,7 @@ import { computed, toValue, type MaybeRefOrGetter } from "vue";
 import {
   classifyB2CApiFailure,
   hotelPriceSearchList,
+  logOffreDebug,
   packagePriceSearchList
 } from "@/offre/api";
 import type {
@@ -10,7 +11,6 @@ import type {
   B2CLocation,
   OffreProductsBatchResult
 } from "@/offre/api";
-import { shouldDebugOffreRequests } from "@/offre/api";
 import type { NormalizedOffreWidgetOptions } from "@/offre/lib/payload";
 import { aggregateProductsBatch } from "@/offre/lib/products-batch";
 import {
@@ -28,28 +28,16 @@ import {
   resolveProductsQueryMode,
   resolveProductsRequestState
 } from "@/offre/composables/useOffreProductsQuery.helpers";
-import { markOffrePerformance, OFFRE_PERFORMANCE_MARKS } from "@/lib/offre-performance";
+import {
+  getOffrePerformanceNow,
+  markOffrePerformance,
+  OFFRE_PERFORMANCE_MARKS
+} from "@/lib/offre-performance";
 
 const PRODUCTS_QUERY_CONCURRENCY = 6;
 
 function isAbortError(error: unknown) {
   return classifyB2CApiFailure(error).kind === "abort";
-}
-
-function getNow() {
-  if (typeof performance !== "undefined" && typeof performance.now === "function") {
-    return performance.now();
-  }
-
-  return Date.now();
-}
-
-function logProductsQueryDebug(message: string, details: Record<string, unknown>) {
-  if (!shouldDebugOffreRequests()) {
-    return;
-  }
-
-  console.info(`OffreWidget: ${message} ${JSON.stringify(details)}`);
 }
 
 async function runOffreProductsBatchQuery(params: {
@@ -59,7 +47,7 @@ async function runOffreProductsBatchQuery(params: {
   options: NormalizedOffreWidgetOptions;
   hotelOrderById: Map<string, number>;
 }) {
-  const totalStartedAt = getNow();
+  const totalStartedAt = getOffrePerformanceNow();
   markOffrePerformance(OFFRE_PERFORMANCE_MARKS.productsRequestStart, {
     queryCount: params.productQueryDescriptors.length,
     hotelCount: params.queryMode.effectiveHotels.length,
@@ -70,9 +58,9 @@ async function runOffreProductsBatchQuery(params: {
       ? hotelPriceSearchList(descriptor.searchCriterias, { signal: params.signal })
       : packagePriceSearchList(descriptor.searchCriterias, { signal: params.signal });
   });
-  const primaryStartedAt = getNow();
+  const primaryStartedAt = getOffrePerformanceNow();
   const primaryResponses = await runConcurrentSettledTasks(primaryTasks, PRODUCTS_QUERY_CONCURRENCY);
-  const primaryDurationMs = Math.round(getNow() - primaryStartedAt);
+  const primaryDurationMs = Math.round(getOffrePerformanceNow() - primaryStartedAt);
 
   for (const response of primaryResponses) {
     if (response.status === "rejected" && isAbortError(response.reason)) {
@@ -80,7 +68,7 @@ async function runOffreProductsBatchQuery(params: {
     }
   }
 
-  logProductsQueryDebug("products-query descriptors", {
+  logOffreDebug("products-query descriptors", {
     ...buildProductsQueryDescriptorsDebugPayload(params.queryMode, params.productQueryDescriptors)
   });
 
@@ -90,12 +78,12 @@ async function runOffreProductsBatchQuery(params: {
     hotelOrderById: params.hotelOrderById
   });
 
-  logProductsQueryDebug("products-query timing", {
+  logOffreDebug("products-query timing", {
     ...buildProductsQueryTimingDebugPayload({
       queryMode: params.queryMode,
       productQueryDescriptors: params.productQueryDescriptors,
       batchResult,
-      totalDurationMs: Math.round(getNow() - totalStartedAt),
+      totalDurationMs: Math.round(getOffrePerformanceNow() - totalStartedAt),
       primaryDurationMs
     })
   });
@@ -104,7 +92,7 @@ async function runOffreProductsBatchQuery(params: {
     queryCount: params.productQueryDescriptors.length,
     hotelCount: params.queryMode.effectiveHotels.length,
     currentPage: params.queryMode.currentPage,
-    durationMs: Math.round(getNow() - totalStartedAt),
+    durationMs: Math.round(getOffrePerformanceNow() - totalStartedAt),
     requestState: batchResult.meta.requestState,
     resultProducts: batchResult.payload.products.length
   });
@@ -214,6 +202,7 @@ export function useOffreProductsQuery(params: {
     noMatchedProducts,
     productsPartial: computed(() => batchRequestState.value === "partial"),
     productsError,
+    productsDataUpdatedAt: computed(() => productsQuery.dataUpdatedAt.value),
     productsFetching: computed(() => productsQuery.isFetching.value),
     productsRefetching: computed(() => productsQuery.isRefetching.value),
     productsLoading: computed(() => (productsQuery.isFetching.value ? 100 : 0))

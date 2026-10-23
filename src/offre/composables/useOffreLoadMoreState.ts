@@ -9,6 +9,7 @@ export function useOffreLoadMoreState(params: {
   productsErrorSource: MaybeRefOrGetter<boolean>;
   productsPartialSource?: MaybeRefOrGetter<boolean>;
   noMatchedProductsSource: MaybeRefOrGetter<boolean>;
+  backfillPendingSource?: MaybeRefOrGetter<boolean>;
   resetSignalSource?: MaybeRefOrGetter<unknown>;
   pageSize?: number;
 }) {
@@ -29,10 +30,11 @@ export function useOffreLoadMoreState(params: {
     () => toValue(params.productsErrorSource),
     () => toValue(params.productsPartialSource),
     () => toValue(params.noMatchedProductsSource),
+    () => toValue(params.backfillPendingSource),
     () => toValue(params.productsFetchingSource),
     () => toValue(params.paginatedProductsLengthSource)
-  ], ([hasError, hasPartial, hasNoMatched, isFetching, paginatedProductsLength]) => {
-    if (isFetching || params.currentPageRef.value <= 1 || isRollingBackLoadMore.value || !pendingLoadMoreRequest.value) {
+  ], ([hasError, hasPartial, hasNoMatched, isBackfilling, isFetching, paginatedProductsLength]) => {
+    if (isFetching || isBackfilling || params.currentPageRef.value <= 1 || isRollingBackLoadMore.value || !pendingLoadMoreRequest.value) {
       return;
     }
 
@@ -66,6 +68,7 @@ export function useOffreLoadMoreState(params: {
       !isFetching
       && hasPendingLoadMoreRequest
       && !isRollingBackLoadMore.value
+      && !toValue(params.backfillPendingSource)
       && !toValue(params.productsErrorSource)
       && !toValue(params.productsPartialSource)
       && !toValue(params.noMatchedProductsSource)
@@ -80,8 +83,13 @@ export function useOffreLoadMoreState(params: {
       return 0;
     }
 
+    const visibleTargetCount = params.currentPageRef.value * pageSize;
+    const remainingVisibleItems = Math.max(
+      0,
+      visibleTargetCount - toValue(params.paginatedProductsLengthSource)
+    );
     const remainingItems = Math.max(0, toValue(params.totalProductsSource) - toValue(params.paginatedProductsLengthSource));
-    return Math.min(pageSize, remainingItems);
+    return Math.min(pageSize, remainingVisibleItems, remainingItems);
   });
 
   const remainingProductsCount = computed(() => {

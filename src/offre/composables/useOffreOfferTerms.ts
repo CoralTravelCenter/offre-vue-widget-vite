@@ -1,5 +1,5 @@
 import { computed, toValue, type MaybeRefOrGetter } from "vue";
-import { getCityGenitiveCase } from "@/app/city-spelling";
+import { getCityGenitiveCase } from "@/offre/lib/city-spelling";
 import type { B2COffer, B2CPriceSearchReference } from "@/offre/api";
 import { formatOfferDate, pluralizeNights } from "@/offre/lib/product-offer";
 import { getReferenceValue } from "@/offre/lib/reference";

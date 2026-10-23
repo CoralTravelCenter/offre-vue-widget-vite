@@ -6,7 +6,8 @@ import type { NormalizedOffreWidgetOptions } from "@/offre/lib/payload";
 
 const mocks = vi.hoisted(() => {
   const fetchQuery = vi.fn();
-  return { fetchQuery };
+  const hotelPriceSearchList = vi.fn();
+  return { fetchQuery, hotelPriceSearchList };
 });
 
 vi.mock("@tanstack/vue-query", () => ({
@@ -14,6 +15,15 @@ vi.mock("@tanstack/vue-query", () => ({
     fetchQuery: mocks.fetchQuery
   })
 }));
+
+vi.mock("@/offre/api", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/offre/api")>();
+
+  return {
+    ...original,
+    hotelPriceSearchList: mocks.hotelPriceSearchList
+  };
+});
 
 async function flushAsyncState() {
   await nextTick();
@@ -74,6 +84,7 @@ function createProduct(id: string): B2CProduct {
 describe("useOffreMapHotelOffers", () => {
   beforeEach(() => {
     mocks.fetchQuery.mockReset();
+    mocks.hotelPriceSearchList.mockReset();
   });
 
   it("stays idle in package mode and clears hotel-specific state", async () => {
@@ -82,7 +93,8 @@ describe("useOffreMapHotelOffers", () => {
 
     const state = useOffreMapHotelOffers({
       products,
-      searchOptions
+      searchOptions,
+      requestedHotelIds: ref([])
     });
 
     await nextTick();
@@ -110,13 +122,15 @@ describe("useOffreMapHotelOffers", () => {
 
     const state = useOffreMapHotelOffers({
       products,
-      searchOptions
+      searchOptions,
+      requestedHotelIds: ref(["202", "101"])
     });
 
     state.mapOfferMode.value = "hotel";
     await flushAsyncState();
 
     expect(mocks.fetchQuery).toHaveBeenCalledTimes(2);
+    expect(String(mocks.fetchQuery.mock.calls[0]?.[0].queryKey[2])).toContain("loc-202");
     expect(state.mapOfferLoading.value).toBe(false);
     expect(state.loadingHotelIds.value.size).toBe(0);
     expect(state.hotelOffersByHotelId.value.get("101")).toEqual(createOffer());
@@ -135,7 +149,8 @@ describe("useOffreMapHotelOffers", () => {
 
     const state = useOffreMapHotelOffers({
       products,
-      searchOptions
+      searchOptions,
+      requestedHotelIds: ref(["101"])
     });
 
     state.mapOfferMode.value = "hotel";
@@ -145,5 +160,40 @@ describe("useOffreMapHotelOffers", () => {
     expect(state.mapOfferLoading.value).toBe(false);
     expect(state.loadingHotelIds.value.size).toBe(0);
     expect(state.hotelOffersByHotelId.value.get("101")).toBeNull();
+  });
+
+  it("aborts the active hotel request when requested hotels change", async () => {
+    const products = ref([createProduct("101")]);
+    const searchOptions = ref(createSearchOptions());
+    const requestedHotelIds = ref(["101"]);
+    let requestSignal: AbortSignal | undefined;
+
+    mocks.fetchQuery.mockImplementation(async ({ queryFn }) => queryFn());
+    mocks.hotelPriceSearchList.mockImplementation((_criterias, options) => {
+      requestSignal = options.signal;
+
+      return new Promise((_resolve, reject) => {
+        options.signal.addEventListener("abort", () => reject(options.signal.reason), { once: true });
+      });
+    });
+
+    const state = useOffreMapHotelOffers({
+      products,
+      searchOptions,
+      requestedHotelIds
+    });
+
+    state.mapOfferMode.value = "hotel";
+    await nextTick();
+    await Promise.resolve();
+
+    expect(requestSignal?.aborted).toBe(false);
+
+    requestedHotelIds.value = [];
+    await flushAsyncState();
+
+    expect(requestSignal?.aborted).toBe(true);
+    expect(state.mapOfferLoading.value).toBe(false);
+    expect(state.loadingHotelIds.value.size).toBe(0);
   });
 });

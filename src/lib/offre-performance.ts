@@ -10,6 +10,14 @@ export const OFFRE_PERFORMANCE_MARKS = {
 
 export type OffrePerformanceMark = typeof OFFRE_PERFORMANCE_MARKS[keyof typeof OFFRE_PERFORMANCE_MARKS];
 
+export function getOffrePerformanceNow() {
+  if (typeof performance !== "undefined" && typeof performance.now === "function") {
+    return performance.now();
+  }
+
+  return Date.now();
+}
+
 export function markOffrePerformance(
   name: OffrePerformanceMark,
   detail: Record<string, unknown> = {}

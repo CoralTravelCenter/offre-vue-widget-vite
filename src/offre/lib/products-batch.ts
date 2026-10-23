@@ -5,6 +5,7 @@ import type {
   OffreProductsBatchResult
 } from "@/offre/api";
 import type { NormalizedOffreWidgetOptions } from "@/offre/lib/payload";
+import { isPlainObject } from "@/lib/type-guards";
 
 export function getPriceSearchProducts(result: B2CPriceSearchResult) {
   if (Array.isArray(result.products) && result.products.length > 0) {
@@ -32,10 +33,6 @@ export function resolveProductsRequestState(failedQueries: number, queryCount: n
   }
 
   return "success" as const;
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
 function mergeReference(target: Record<string, unknown>, source: Record<string, unknown>) {

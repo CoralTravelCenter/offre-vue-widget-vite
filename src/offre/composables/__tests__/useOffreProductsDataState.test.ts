@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => {
   return {
     manualRef,
     cacheParams: null as unknown,
+    connectedQueryState: null as unknown,
     queryParams: null as unknown,
     shouldFetchRegionProducts: manualRef(true),
     regionProductsSource: manualRef([]),
@@ -34,6 +35,7 @@ const mocks = vi.hoisted(() => {
     productsError: manualRef(false),
     noMatchedProducts: manualRef(false),
     queriedHotelIds: manualRef(["101"]),
+    productsDataUpdatedAt: manualRef(1),
     productsFetching: manualRef(false),
     productsPartial: manualRef(false),
     productsInitialLoading: manualRef(false),
@@ -43,18 +45,25 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock("@/offre/composables/useOffreProductsCacheState", () => ({
-  useOffreProductsCacheState: (params: unknown) => {
+  useOffreProductsCacheController: (params: unknown) => {
     mocks.cacheParams = params;
 
     return {
-      regionProductsSource: mocks.regionProductsSource,
-      mapProductsSource: mocks.mapProductsSource,
-      productReferenceSource: mocks.productReferenceSource,
-      effectiveRequestState: mocks.effectiveRequestState,
-      effectiveProductsError: mocks.effectiveProductsError,
-      effectiveNoMatchedProducts: mocks.effectiveNoMatchedProducts,
       shouldFetchRegionProducts: mocks.shouldFetchRegionProducts,
-      hasBootstrappedActiveRegion: mocks.manualRef(false)
+      connectQueryState: (queryState: unknown) => {
+        mocks.connectedQueryState = queryState;
+
+        return {
+          regionProductsSource: mocks.regionProductsSource,
+          mapProductsSource: mocks.mapProductsSource,
+          productReferenceSource: mocks.productReferenceSource,
+          effectiveRequestState: mocks.effectiveRequestState,
+          effectiveProductsError: mocks.effectiveProductsError,
+          effectiveNoMatchedProducts: mocks.effectiveNoMatchedProducts,
+          shouldFetchRegionProducts: mocks.shouldFetchRegionProducts,
+          hasBootstrappedActiveRegion: mocks.manualRef(false)
+        };
+      }
     };
   }
 }));
@@ -72,6 +81,7 @@ vi.mock("@/offre/composables/useOffreProductsQuery", () => ({
       productsError: mocks.productsError,
       noMatchedProducts: mocks.noMatchedProducts,
       queriedHotelIds: mocks.queriedHotelIds,
+      productsDataUpdatedAt: mocks.productsDataUpdatedAt,
       productsFetching: mocks.productsFetching,
       productsPartial: mocks.productsPartial,
       productsInitialLoading: mocks.productsInitialLoading,
@@ -110,18 +120,20 @@ describe("useOffreProductsDataState", () => {
     });
 
     const queryParams = mocks.queryParams as { enabledSource: { value: boolean } };
-    const cacheParams = mocks.cacheParams as {
-      productsListSource: () => unknown;
-      productReferenceSource: () => unknown;
-      requestStateSource: () => unknown;
-      queriedHotelIdsSource: () => unknown;
+    const connectedQueryState = mocks.connectedQueryState as {
+      productsListSource: unknown;
+      productReferenceSource: unknown;
+      requestStateSource: unknown;
+      queriedHotelIdsSource: unknown;
+      productsDataUpdatedAtSource: unknown;
     };
 
     expect(queryParams.enabledSource.value).toBe(true);
-    expect(cacheParams.productsListSource()).toEqual([{ hotel: { id: "101" } }]);
-    expect(cacheParams.productReferenceSource()).toEqual({ meals: { ai: { name: "AI" } } });
-    expect(cacheParams.requestStateSource()).toBe("success");
-    expect(cacheParams.queriedHotelIdsSource()).toEqual(["101"]);
+    expect(connectedQueryState.productsListSource).toBe(mocks.productsList);
+    expect(connectedQueryState.productReferenceSource).toBe(mocks.productReference);
+    expect(connectedQueryState.requestStateSource).toBe(mocks.requestState);
+    expect(connectedQueryState.queriedHotelIdsSource).toBe(mocks.queriedHotelIds);
+    expect(connectedQueryState.productsDataUpdatedAtSource).toBe(mocks.productsDataUpdatedAt);
     expect(state.productsList.value).toEqual([{ hotel: { id: "101" } }]);
     expect(state.shouldFetchRegionProducts.value).toBe(true);
 
