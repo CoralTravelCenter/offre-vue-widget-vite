@@ -65,14 +65,11 @@ const mocks = vi.hoisted(() => {
   const effectiveNoMatchedProducts = manualRef(false);
   const shouldFetchRegionProducts = manualRef(false);
   const totalProducts = manualRef(0);
-  const hasPagination = manualRef(false);
   const canLoadMore = manualRef(false);
   const paginatedProducts = manualRef<Array<{ hotel: { id: string } }>>([]);
   const tourTypeByHotelId = manualRef<Record<string, unknown>>({});
   const loadMoreIssueMessage = manualRef("");
   const loadMoreSkeletonItems = manualRef(0);
-  const remainingProductsCount = manualRef(0);
-  const nextLoadCount = manualRef(0);
   const loadMoreButtonLabel = manualRef("Показать ещё");
   const navigationFixedOptions = manualRef({
     top: 16,
@@ -87,15 +84,13 @@ const mocks = vi.hoisted(() => {
     title: "",
     description: "",
     modifierClass: "",
-    partialMessage: "",
-    showRetry: false
+    partialMessage: ""
   });
   const mapProductsState = manualRef({
     title: "",
     description: "",
     modifierClass: "",
-    partialMessage: "",
-    showRetry: false
+    partialMessage: ""
   });
   const showRegionSkeleton = manualRef(false);
   const showMapSkeleton = manualRef(false);
@@ -139,14 +134,11 @@ const mocks = vi.hoisted(() => {
     effectiveNoMatchedProducts,
     shouldFetchRegionProducts,
     totalProducts,
-    hasPagination,
     canLoadMore,
     paginatedProducts,
     tourTypeByHotelId,
     loadMoreIssueMessage,
     loadMoreSkeletonItems,
-    remainingProductsCount,
-    nextLoadCount,
     loadMoreButtonLabel,
     navigationFixedOptions,
     navigationFloating,
@@ -232,8 +224,7 @@ vi.mock("@/offre/composables/useOffreProductsQuery", () => ({
     productsPartial: mocks.productsPartial,
     productsError: mocks.productsError,
     productsFetching: mocks.productsFetching,
-    productsRefetching: mocks.productsRefetching,
-    productsLoading: mocks.manualRef(0)
+    productsRefetching: mocks.productsRefetching
   })
 }));
 
@@ -259,7 +250,6 @@ vi.mock("@/offre/composables/useOffreWidgetListState", () => ({
     currentPage: mocks.currentPage,
     totalProducts: mocks.totalProducts,
     totalPages: mocks.manualRef(1),
-    hasPagination: mocks.hasPagination,
     canLoadMore: mocks.canLoadMore,
     paginatedProducts: mocks.paginatedProducts,
     tourTypeByHotelId: mocks.tourTypeByHotelId,
@@ -271,8 +261,6 @@ vi.mock("@/offre/composables/useOffreLoadMoreState", () => ({
   useOffreLoadMoreState: () => ({
     loadMoreIssueMessage: mocks.loadMoreIssueMessage,
     loadMoreSkeletonItems: mocks.loadMoreSkeletonItems,
-    remainingProductsCount: mocks.remainingProductsCount,
-    nextLoadCount: mocks.nextLoadCount,
     loadMoreButtonLabel: mocks.loadMoreButtonLabel,
     handleLoadMore: mocks.handleLoadMore
   })
@@ -446,14 +434,11 @@ function resetState() {
   mocks.effectiveNoMatchedProducts.value = false;
   mocks.shouldFetchRegionProducts.value = false;
   mocks.totalProducts.value = 0;
-  mocks.hasPagination.value = false;
   mocks.canLoadMore.value = false;
   mocks.paginatedProducts.value = [];
   mocks.tourTypeByHotelId.value = {};
   mocks.loadMoreIssueMessage.value = "";
   mocks.loadMoreSkeletonItems.value = 0;
-  mocks.remainingProductsCount.value = 0;
-  mocks.nextLoadCount.value = 0;
   mocks.loadMoreButtonLabel.value = "Показать ещё";
   mocks.navigationFloating.value = false;
   mocks.hasActivatedMapView.value = false;
@@ -462,15 +447,13 @@ function resetState() {
     title: "",
     description: "",
     modifierClass: "",
-    partialMessage: "",
-    showRetry: false
+    partialMessage: ""
   };
   mocks.mapProductsState.value = {
     title: "",
     description: "",
     modifierClass: "",
-    partialMessage: "",
-    showRetry: false
+    partialMessage: ""
   };
   mocks.showRegionSkeleton.value = false;
   mocks.showMapSkeleton.value = false;
@@ -501,8 +484,7 @@ describe("OffreWidgetRoot", () => {
       title: "",
       description: "",
       modifierClass: "offre-widget__state--loading",
-      partialMessage: "",
-      showRetry: false
+      partialMessage: ""
     };
 
     const view = await mountRoot();
@@ -519,8 +501,7 @@ describe("OffreWidgetRoot", () => {
       title: "Упс! Что-то пошло не так.",
       description: "Но мы это исправим, попробуйте зайти позже",
       modifierClass: "offre-widget__state--error",
-      partialMessage: "",
-      showRetry: false
+      partialMessage: ""
     };
 
     const view = await mountRoot();
@@ -582,8 +563,7 @@ describe("OffreWidgetRoot", () => {
       title: "Часть туров не загрузилась. Показываем результаты, которые удалось получить.",
       description: "",
       modifierClass: "offre-widget__state--warning",
-      partialMessage: "",
-      showRetry: false
+      partialMessage: ""
     };
 
     const view = await mountRoot();
@@ -595,23 +575,32 @@ describe("OffreWidgetRoot", () => {
     view.unmount();
   });
 
-  it("renders list results and forwards load-more clicks", async () => {
+  it.each([
+    { canLoadMore: true, fetching: false, expectedClicks: 1 },
+    { canLoadMore: true, fetching: true, expectedClicks: 0 },
+    { canLoadMore: false, fetching: false, expectedClicks: 0 }
+  ])("renders load more with canLoadMore=$canLoadMore and fetching=$fetching", async ({
+    canLoadMore, fetching, expectedClicks
+  }) => {
     mocks.regionProductsSource.value = [{ hotel: { id: "101" } }];
     mocks.paginatedProducts.value = [{ hotel: { id: "101" } }];
     mocks.totalProducts.value = 8;
-    mocks.hasPagination.value = true;
-    mocks.canLoadMore.value = true;
+    mocks.canLoadMore.value = canLoadMore;
+    mocks.productsFetching.value = fetching;
 
     const view = await mountRoot();
     const loadMoreButton = view.container.querySelector("[data-testid='load-more-button']") as HTMLButtonElement | null;
 
     expect(view.container.querySelector("[data-testid='offers-list']")).toBeTruthy();
-    expect(loadMoreButton).toBeTruthy();
+    expect(Boolean(loadMoreButton)).toBe(canLoadMore);
+    if (loadMoreButton) {
+      expect(loadMoreButton.disabled).toBe(fetching);
+    }
 
     loadMoreButton?.click();
     await nextTick();
 
-    expect(mocks.handleLoadMore).toHaveBeenCalledTimes(1);
+    expect(mocks.handleLoadMore).toHaveBeenCalledTimes(expectedClicks);
     view.unmount();
   });
 });

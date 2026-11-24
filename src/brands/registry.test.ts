@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   resolveBrandDefinition,
   resolveBrandKeyByHostname,
-  resolveBrandThemeClass,
-  resolveWidgetTheme
+  resolveBrandTheme
 } from "@/brands/registry";
 
 describe("brand resolution", () => {
@@ -31,30 +30,27 @@ describe("brand resolution", () => {
   it("resolves coral elite as a separate theme variant", () => {
     const coralBrand = resolveBrandDefinition("coral");
 
-    expect(resolveWidgetTheme("elite")).toBe("elite");
-    expect(resolveBrandThemeClass({
+    expect(resolveBrandTheme({
       brandDefinition: coralBrand,
       theme: "elite"
-    })).toBe("offre-theme--coral-elite");
+    })).toEqual({ theme: "elite", themeClass: "offre-theme--coral-elite" });
   });
 
   it("resolves coral dark as a separate theme variant", () => {
     const coralBrand = resolveBrandDefinition("coral");
 
-    expect(resolveWidgetTheme("dark")).toBe("dark");
-    expect(resolveBrandThemeClass({
+    expect(resolveBrandTheme({
       brandDefinition: coralBrand,
       theme: "dark"
-    })).toBe("offre-theme--coral-dark");
+    })).toEqual({ theme: "dark", themeClass: "offre-theme--coral-dark" });
   });
 
-  it("falls back to the base brand theme for unsupported variants", () => {
+  it.each(["dark", "elite", "unexpected"])("falls back to the base Sunmar theme for %s", (theme) => {
     const sunmarBrand = resolveBrandDefinition("sunmar");
 
-    expect(resolveWidgetTheme("unexpected")).toBe("default");
-    expect(resolveBrandThemeClass({
+    expect(resolveBrandTheme({
       brandDefinition: sunmarBrand,
-      theme: "elite"
-    })).toBe("offre-theme--sunmar");
+      theme
+    })).toEqual({ theme: "default", themeClass: "offre-theme--sunmar" });
   });
 });

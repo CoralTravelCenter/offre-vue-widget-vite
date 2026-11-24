@@ -54,7 +54,6 @@ const {
 	effectiveProductsError,
 	effectiveNoMatchedProducts,
 	totalProducts,
-	hasPagination,
 	canLoadMore,
 	paginatedProducts,
 	tourTypeByHotelId,
@@ -172,7 +171,7 @@ const {
 				/>
 
 				<div
-					v-if="hasPagination && canLoadMore"
+					v-if="canLoadMore"
 					class="offre-widget__load-more-shell"
 				>
 					<div
@@ -183,7 +182,6 @@ const {
 						</div>
 
 						<Button
-								v-if="canLoadMore"
 								type="button"
 								variant="default"
 								size="brand"

@@ -40,7 +40,6 @@ export function useOffreWidgetListState(params: {
   const totalPages = computed(() => {
     return Math.max(1, Math.ceil(totalProducts.value / pageSize));
   });
-  const hasPagination = computed(() => totalProducts.value > pageSize);
   const canLoadMore = computed(() => currentPage.value < totalPages.value);
   const paginatedProducts = computed(() => {
     return paginateProducts(products.value, currentPage.value, pageSize, prePaginated.value);
@@ -91,7 +90,6 @@ export function useOffreWidgetListState(params: {
     currentPage,
     totalProducts,
     totalPages,
-    hasPagination,
     canLoadMore,
     paginatedProducts,
     tourTypeByHotelId,

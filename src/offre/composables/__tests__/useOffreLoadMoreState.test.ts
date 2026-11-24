@@ -33,8 +33,6 @@ describe("useOffreLoadMoreState", () => {
 
     expect(state.loadMoreButtonLabel.value).toBe("Загрузка...");
     expect(state.loadMoreSkeletonItems.value).toBe(5);
-    expect(state.remainingProductsCount.value).toBe(7);
-    expect(state.nextLoadCount.value).toBe(5);
   });
 
   it("rolls back the page and shows a warning when the next batch fails", async () => {

@@ -219,7 +219,6 @@ export function useOffreWidgetController(params: OffreWidgetControllerParams) {
   });
   const {
     totalProducts,
-    hasPagination,
     canLoadMore,
     paginatedProducts,
     tourTypeByHotelId,
@@ -301,7 +300,6 @@ export function useOffreWidgetController(params: OffreWidgetControllerParams) {
     effectiveProductsError,
     effectiveNoMatchedProducts,
     totalProducts,
-    hasPagination,
     canLoadMore,
     paginatedProducts,
     tourTypeByHotelId,

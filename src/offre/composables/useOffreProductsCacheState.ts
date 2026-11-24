@@ -46,7 +46,6 @@ function createOffreProductsCacheBaseState(
 ) {
   const {
     bootstrappedRegionIds,
-    regionOutcomeById,
     productsCacheSource,
     fetchedHotelIdsSource
   } = cacheRefs;

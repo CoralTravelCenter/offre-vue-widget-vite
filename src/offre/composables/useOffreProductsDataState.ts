@@ -63,18 +63,6 @@ export function useOffreProductsDataState(params: {
     effectiveRequestState: cacheState.effectiveRequestState,
     effectiveProductsError: cacheState.effectiveProductsError,
     effectiveNoMatchedProducts: cacheState.effectiveNoMatchedProducts,
-    shouldFetchRegionProducts: cacheState.shouldFetchRegionProducts,
-    hasBootstrappedActiveRegion: cacheState.hasBootstrappedActiveRegion,
-    productsPartial: productsQueryState.productsPartial,
-    productsFetching: productsQueryState.productsFetching,
-    productsRefetching: productsQueryState.productsRefetching,
-    productsInitialLoading: productsQueryState.productsInitialLoading,
-    productsError: productsQueryState.productsError,
-    noMatchedProducts: productsQueryState.noMatchedProducts,
-    productsList: productsQueryState.productsList,
-    productReference: productsQueryState.productReference,
-    queriedHotelIds: productsQueryState.queriedHotelIds,
-    requestState: productsQueryState.requestState,
-    productsLoading: computed(() => productsQueryState.productsLoading.value)
+    shouldFetchRegionProducts: cacheState.shouldFetchRegionProducts
   };
 }

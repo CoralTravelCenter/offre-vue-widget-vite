@@ -68,27 +68,13 @@ export function getSupportedThemeClasses() {
   return [...themeClasses];
 }
 
-export function resolveWidgetTheme(value: WidgetOptions["theme"]): WidgetTheme {
-  if (value === "elite" || value === "dark") {
-    return value;
-  }
-
-  return "default";
-}
-
-export function resolveBrandThemeClass(params: {
+export function resolveBrandTheme({ brandDefinition, theme }: {
   brandDefinition: BrandDefinition;
   theme?: WidgetOptions["theme"];
-}) {
-  const resolvedTheme = resolveWidgetTheme(params.theme);
-
-  if (params.brandDefinition.key === "coral" && resolvedTheme === "elite") {
-    return "offre-theme--coral-elite";
+}): { theme: WidgetTheme; themeClass: string } {
+  if (brandDefinition.key === "coral" && (theme === "elite" || theme === "dark")) {
+    return { theme, themeClass: `offre-theme--coral-${theme}` };
   }
 
-  if (params.brandDefinition.key === "coral" && resolvedTheme === "dark") {
-    return "offre-theme--coral-dark";
-  }
-
-  return params.brandDefinition.themeClass;
+  return { theme: "default", themeClass: brandDefinition.themeClass };
 }

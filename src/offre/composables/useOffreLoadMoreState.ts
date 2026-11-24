@@ -92,14 +92,6 @@ export function useOffreLoadMoreState(params: {
     return Math.min(pageSize, remainingVisibleItems, remainingItems);
   });
 
-  const remainingProductsCount = computed(() => {
-    return Math.max(0, toValue(params.totalProductsSource) - toValue(params.paginatedProductsLengthSource));
-  });
-
-  const nextLoadCount = computed(() => {
-    return Math.min(pageSize, remainingProductsCount.value);
-  });
-
   const loadMoreButtonLabel = computed(() => {
     if (toValue(params.productsFetchingSource)) {
       return "Загрузка...";
@@ -122,8 +114,6 @@ export function useOffreLoadMoreState(params: {
   return {
     loadMoreIssueMessage,
     loadMoreSkeletonItems,
-    remainingProductsCount,
-    nextLoadCount,
     loadMoreButtonLabel,
     handleLoadMore
   };

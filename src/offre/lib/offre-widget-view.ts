@@ -10,8 +10,7 @@ export function resolveProductsListState(params: {
       title: "",
       description: "",
       modifierClass: "offre-widget__state--loading",
-      partialMessage: "",
-      showRetry: false
+      partialMessage: ""
     };
   }
 
@@ -20,8 +19,7 @@ export function resolveProductsListState(params: {
       title: "Упс! Что-то пошло не так.",
       description: "Но мы это исправим, попробуйте зайти позже",
       modifierClass: "offre-widget__state--error",
-      partialMessage: "",
-      showRetry: false
+      partialMessage: ""
     };
   }
 
@@ -32,8 +30,7 @@ export function resolveProductsListState(params: {
       modifierClass: "offre-widget__state--warning",
       partialMessage: params.hasProducts
         ? "Часть туров не загрузилась. Показываем результаты, которые удалось получить."
-        : "",
-      showRetry: false
+        : ""
     };
   }
 
@@ -42,8 +39,7 @@ export function resolveProductsListState(params: {
       title: "Увы, подходящих вариантов нет",
       description: "Попробуйте изменить месяц, регион вылета или состав туристов",
       modifierClass: "offre-widget__state--empty",
-      partialMessage: "",
-      showRetry: false
+      partialMessage: ""
     };
   }
 
@@ -51,7 +47,6 @@ export function resolveProductsListState(params: {
     title: "",
     description: "",
     modifierClass: "",
-    partialMessage: "",
-    showRetry: false
+    partialMessage: ""
   };
 }

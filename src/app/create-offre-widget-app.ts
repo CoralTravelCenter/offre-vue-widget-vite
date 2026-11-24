@@ -9,8 +9,7 @@ import {normalizeRuntimeWidgetPayload} from "@/offre/lib/payload";
 import { gcOffreQueryPersisters } from "@/offre/query";
 import {
   resolveBrandDefinition,
-  resolveBrandThemeClass,
-  resolveWidgetTheme,
+  resolveBrandTheme,
   getSupportedThemeClasses
 } from "@/brands/registry";
 import type { BrandDefinition } from "@/brands/types";
@@ -40,21 +39,20 @@ export interface MountedOffreWidget {
 }
 
 function applyBrandTheme(container: Element, brandDefinition: BrandDefinition, options: WidgetOptions) {
-  const variantThemeClass = resolveBrandThemeClass({
+  const { theme, themeClass } = resolveBrandTheme({
     brandDefinition,
     theme: options.theme
   });
-  const resolvedTheme = resolveWidgetTheme(options.theme);
 
   container.classList.remove(...getSupportedThemeClasses());
   container.classList.add("offre-widget-host", brandDefinition.themeClass);
 
-  if (variantThemeClass !== brandDefinition.themeClass) {
-    container.classList.add(variantThemeClass);
+  if (themeClass !== brandDefinition.themeClass) {
+    container.classList.add(themeClass);
   }
 
   container.setAttribute("data-offre-brand", brandDefinition.key);
-  container.setAttribute("data-offre-theme", resolvedTheme);
+  container.setAttribute("data-offre-theme", theme);
 }
 
 export function createOffreWidgetApp({ container, payload }: CreateOffreWidgetAppParams): CreateOffreWidgetAppResult {

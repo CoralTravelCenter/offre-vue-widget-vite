@@ -175,53 +175,59 @@ test("supports repeated bootstrap and unmount/remount", async ({ page }) => {
   await expect(page.locator("[data-offre-widget-root='true']")).toHaveCount(1);
 });
 
-test("mounts two isolated widget instances", async ({ page }) => {
+test("isolates brand palettes and applies resolved widget themes", async ({ page }) => {
   await page.goto("/smoke/");
 
-  const instanceIds = await page.evaluate(() => {
-    const script = document.createElement("script");
-    script.type = "application/json";
-    script.dataset.offreVueTest = "";
-    script.textContent = JSON.stringify({
-      brand: "sunmar",
-      options: {
-        groupBy: "countries",
-        preferRegion: "Турция",
-        departureCity: "Москва",
-        nights: [7],
-        timeframe: {
-          fixed: ["2026-09-15", "2026-09-30"],
-          monthly: false
-        }
-      },
-      hotels: [{ id: 101 }]
-    });
-    document.querySelector("#widget-shell")?.append(script);
-    window.OffreWidget?.mount?.(script);
+  const { instanceIds, themes } = await page.evaluate(() => {
+    const shell = document.getElementById("widget-shell")!;
+    const fixture = shell.querySelector("script[data-offre-vue-test]")!;
+    const payload = JSON.parse(fixture.textContent!);
+    document.body.classList.add("dark");
 
-    return Array.from(document.querySelectorAll("[data-offre-widget-root='true']"))
-      .map((root) => root.getAttribute("data-offre-widget-instance-id"));
-  });
+    for (const { brand, theme } of [
+      { brand: "coral", theme: "elite" },
+      { brand: "coral", theme: "dark" },
+      { brand: "sunmar", theme: "dark" }
+    ]) {
+      const script = document.createElement("script");
+      script.type = "application/json";
+      script.dataset.offreVueTest = "";
+      script.textContent = JSON.stringify({ ...payload, brand, options: { ...payload.options, theme } });
+      shell.append(script);
+      window.OffreWidget?.mount?.(script);
+    }
 
-  expect(instanceIds).toHaveLength(2);
-  expect(new Set(instanceIds).size).toBe(2);
-  await expect(page.locator(".offre-theme--coral")).toHaveCount(1);
-  await expect(page.locator(".offre-theme--sunmar")).toHaveCount(1);
-
-  const brandColors = await page.evaluate(() => {
-    const coralHost = document.querySelector(".offre-theme--coral");
-    const sunmarHost = document.querySelector(".offre-theme--sunmar");
-
+    const hosts = Array.from(document.querySelectorAll<HTMLElement>(".offre-widget-host"));
     return {
-      coral: coralHost ? getComputedStyle(coralHost).getPropertyValue("--brand-primary").trim() : "",
-      sunmar: sunmarHost ? getComputedStyle(sunmarHost).getPropertyValue("--brand-primary").trim() : ""
+      instanceIds: hosts.map((host) => host.dataset.offreWidgetInstance),
+      themes: hosts.map((host) => {
+        const probe = document.createElement("span");
+        probe.className = "bg-primary";
+        probe.style.color = "var(--card-foreground)";
+        probe.style.borderTopColor = "var(--card)";
+        host.append(probe);
+
+        const styles = getComputedStyle(probe);
+        return {
+          brand: host.dataset.offreBrand,
+          theme: host.dataset.offreTheme,
+          primary: styles.backgroundColor,
+          card: styles.borderTopColor,
+          cardForeground: styles.color,
+          brandAccent: styles.getPropertyValue("--brand-primary").trim().toLowerCase()
+        };
+      })
     };
   });
 
-  expect(brandColors).toEqual({
-    coral: "#0092d0",
-    sunmar: "#ff6b00"
-  });
+  expect(instanceIds).toHaveLength(4);
+  expect(new Set(instanceIds).size).toBe(4);
+  expect(themes).toEqual([
+    { brand: "coral", theme: "default", primary: "rgb(0, 146, 208)", card: "rgb(255, 255, 255)", cardForeground: "rgb(0, 0, 0)", brandAccent: "#0092d0" },
+    { brand: "coral", theme: "elite", primary: "rgb(0, 0, 0)", card: "rgb(255, 255, 255)", cardForeground: "rgb(0, 0, 0)", brandAccent: "#b6985b" },
+    { brand: "coral", theme: "dark", primary: "rgb(22, 104, 220)", card: "rgb(36, 36, 44)", cardForeground: "rgb(255, 255, 255)", brandAccent: "#1668dc" },
+    { brand: "sunmar", theme: "default", primary: "rgb(255, 107, 0)", card: "rgb(255, 255, 255)", cardForeground: "rgb(42, 36, 33)", brandAccent: "#ff6b00" }
+  ]);
 });
 
 test("keeps select portals and theme tokens inside the widget host", async ({ page }) => {

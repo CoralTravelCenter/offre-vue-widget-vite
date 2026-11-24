@@ -13,8 +13,7 @@ describe("resolveProductsListState", () => {
       title: "",
       description: "",
       modifierClass: "offre-widget__state--loading",
-      partialMessage: "",
-      showRetry: false
+      partialMessage: ""
     });
   });
 
@@ -29,8 +28,7 @@ describe("resolveProductsListState", () => {
       title: "Упс! Что-то пошло не так.",
       description: "Но мы это исправим, попробуйте зайти позже",
       modifierClass: "offre-widget__state--error",
-      partialMessage: "",
-      showRetry: false
+      partialMessage: ""
     });
   });
 
@@ -45,8 +43,7 @@ describe("resolveProductsListState", () => {
       title: "Часть туров не загрузилась. Показываем результаты, которые удалось получить.",
       description: "",
       modifierClass: "offre-widget__state--warning",
-      partialMessage: "Часть туров не загрузилась. Показываем результаты, которые удалось получить.",
-      showRetry: false
+      partialMessage: "Часть туров не загрузилась. Показываем результаты, которые удалось получить."
     });
   });
 
@@ -61,8 +58,7 @@ describe("resolveProductsListState", () => {
       title: "Увы, подходящих вариантов нет",
       description: "Попробуйте изменить месяц, регион вылета или состав туристов",
       modifierClass: "offre-widget__state--empty",
-      partialMessage: "",
-      showRetry: false
+      partialMessage: ""
     });
   });
 });

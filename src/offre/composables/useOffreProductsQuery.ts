@@ -204,7 +204,6 @@ export function useOffreProductsQuery(params: {
     productsError,
     productsDataUpdatedAt: computed(() => productsQuery.dataUpdatedAt.value),
     productsFetching: computed(() => productsQuery.isFetching.value),
-    productsRefetching: computed(() => productsQuery.isRefetching.value),
-    productsLoading: computed(() => (productsQuery.isFetching.value ? 100 : 0))
+    productsRefetching: computed(() => productsQuery.isRefetching.value)
   };
 }

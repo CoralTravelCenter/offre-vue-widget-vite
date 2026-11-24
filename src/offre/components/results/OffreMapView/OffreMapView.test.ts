@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { createApp, nextTick } from "vue";
+import { createApp, nextTick, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const initYmapsMock = vi.hoisted(() => vi.fn(async () => undefined));
@@ -11,7 +11,7 @@ vi.mock("@vueuse/core", () => ({
 
 vi.mock("@/offre/composables/useOffreMapHotelOffers", () => ({
 	useOffreMapHotelOffers: () => ({
-		mapOfferMode: { value: "package" },
+		mapOfferMode: ref("package"),
 		hotelOffersByHotelId: { value: new Map() },
 		loadingHotelIds: { value: new Set() },
 		mapOfferLoading: { value: false }
@@ -24,7 +24,7 @@ vi.mock("@/offre/composables/useOffreMapLocation", () => ({
 
 vi.mock("@/offre/composables/useOffreMapSelection", () => ({
 	useOffreMapSelection: () => ({
-		activeHotelId: { value: null },
+		activeHotelId: ref(null),
 		activeMapPoint: { value: null },
 		handleMarkerToggle: vi.fn(),
 		closeOverlay: vi.fn(),
@@ -33,14 +33,16 @@ vi.mock("@/offre/composables/useOffreMapSelection", () => ({
 }));
 
 vi.mock("@/offre/composables/useOffreMapViewState", () => ({
-	useOffreMapViewState: () => ({
+	useOffreMapPointsState: () => ({
 		visibleMapPointsByHotelId: { value: new Map() },
-		searchFilteredMapPoints: { value: [] },
+		searchFilteredMapPoints: ref([]),
 		searchFilteredMapPointsByHotelId: { value: new Map() },
 		searchFilteredHotelIds: { value: new Set() },
-		activeMapOverlayModel: { value: null },
-		overlayBounds: { value: null },
 		hasBaseMapPoints: { value: true }
+	}),
+	useOffreMapOverlayState: () => ({
+		activeMapOverlayModel: { value: null },
+		overlayBounds: { value: null }
 	})
 }));
 
@@ -123,6 +125,7 @@ describe("OffreMapView", () => {
 
 		const view = await mountView();
 
+		expect(initYmapsMock).toHaveBeenCalledOnce();
 		expect(view.host.textContent).toContain("Не удалось загрузить карту");
 		expect(errorSpy).toHaveBeenCalled();
 

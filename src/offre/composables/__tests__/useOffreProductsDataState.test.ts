@@ -39,8 +39,7 @@ const mocks = vi.hoisted(() => {
     productsFetching: manualRef(false),
     productsPartial: manualRef(false),
     productsInitialLoading: manualRef(false),
-    productsRefetching: manualRef(false),
-    productsLoading: manualRef(0)
+    productsRefetching: manualRef(false)
   };
 });
 
@@ -85,8 +84,7 @@ vi.mock("@/offre/composables/useOffreProductsQuery", () => ({
       productsFetching: mocks.productsFetching,
       productsPartial: mocks.productsPartial,
       productsInitialLoading: mocks.productsInitialLoading,
-      productsRefetching: mocks.productsRefetching,
-      productsLoading: mocks.productsLoading
+      productsRefetching: mocks.productsRefetching
     };
   }
 }));

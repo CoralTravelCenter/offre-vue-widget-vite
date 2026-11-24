@@ -198,7 +198,7 @@ describe("useOffreProductsQuery", () => {
 
     expect(state.productsInitialLoading.value).toBe(true);
     expect(state.requestState.value).toBe("loading");
-    expect(state.productsLoading.value).toBe(100);
+    expect(state.productsFetching.value).toBe(true);
     expect(state.noMatchedProducts.value).toBe(false);
   });
 
