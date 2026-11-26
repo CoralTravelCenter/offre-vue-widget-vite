@@ -140,6 +140,8 @@ function getSidebarItemClass(hotelId: string) {
 					v-else
 					:key="`list-${point.key}`"
 					type="button"
+					data-button-tone="pale"
+					:data-button-selected="props.activeHotelId === point.hotelId"
 					:class="getSidebarItemClass(point.hotelId)"
 					@click="emit('focus', point.hotelId)"
 				>

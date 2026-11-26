@@ -185,7 +185,7 @@ const {
 								type="button"
 								variant="default"
 								size="brand"
-								class="offre-widget__load-more-button"
+								class="offre-widget__load-more-button min-w-[180px] disabled:opacity-100"
 								:disabled="productsFetching"
 								@click="handleLoadMore"
 						>

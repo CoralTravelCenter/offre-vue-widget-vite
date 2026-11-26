@@ -139,13 +139,10 @@ export function useOffreWidgetController(params: OffreWidgetControllerParams) {
   const productsQueryPage = ref(1);
   const {
     hotelRuntimeById,
-    isListPageMode,
-    visibleMatchedHotels
+    isListPageMode
   } = useOffreWidgetRuntimeState({
     matchedHotelsSource: matchedHotelsDirectory,
-    viewModeRef: viewMode,
-    currentPageRef: productsQueryPage,
-    pageSize: PRODUCTS_PAGE_SIZE
+    viewModeRef: viewMode
   });
 
   const productsState = useOffreProductsDataState({
@@ -153,13 +150,12 @@ export function useOffreWidgetController(params: OffreWidgetControllerParams) {
     enabledSource: hasEnteredViewport,
     optionsSource: effectiveSearchOptions,
     matchedHotelsSource: matchedHotelsDirectory,
-    visibleMatchedHotelsSource: visibleMatchedHotels,
     hotelInfoByIdSource: hotelInfoById,
     selectedTimeframeSource: selectedTimeframe,
     selectedDepartureSource: selectedDeparture,
     hotelOrderByIdSource: hotelOrderById,
     currentPageSource: productsQueryPage,
-    pageSizeSource: computed(() => PRODUCTS_PAGE_SIZE),
+    pageSize: PRODUCTS_PAGE_SIZE,
     serverPageModeSource: isListPageMode,
     resetSignalSource: currentProductsResetSignal
   });
@@ -203,11 +199,6 @@ export function useOffreWidgetController(params: OffreWidgetControllerParams) {
 
   const listState = useOffreWidgetListState({
     productsSource: visibleRegionProducts,
-    activeRegionIdSource: activeRegionId,
-    resetOnActiveRegionChange: false,
-    selectedDepartureIdSource: selectedDepartureId,
-    selectedTimeframeSource: selectedTimeframe,
-    guestsFilterKeySource: guestsFilterKey,
     storageKeySource: viewModePersistenceKey,
     totalItemsSource: computed(() => {
       return isListPageMode.value ? matchedHotelsDirectory.value.length : regionProductsSource.value.length;

@@ -17,7 +17,6 @@ import {
   buildOffreProductQueries,
 } from "@/offre/lib/search-criterias";
 import { offreQueryConfig, offreQueryKeys, offreQueryPersisters } from "@/offre/query";
-import type { OffreHotelRuntimeEntry } from "@/offre/types";
 import { runConcurrentSettledTasks } from "@/lib/concurrency";
 import {
   buildProductsQueryDescriptorsDebugPayload,
@@ -25,7 +24,6 @@ import {
   type OffreProductsQueryMode,
   resolveNoMatchedProducts,
   resolveProductsError,
-  resolveProductsQueryMode,
   resolveProductsRequestState
 } from "@/offre/composables/useOffreProductsQuery.helpers";
 import {
@@ -102,26 +100,15 @@ async function runOffreProductsBatchQuery(params: {
 
 export function useOffreProductsQuery(params: {
   optionsSource: MaybeRefOrGetter<NormalizedOffreWidgetOptions>;
-  hotelsSource: MaybeRefOrGetter<OffreHotelRuntimeEntry[]>;
+  queryModeSource: MaybeRefOrGetter<OffreProductsQueryMode>;
   hotelInfoByIdSource: MaybeRefOrGetter<Map<string, B2CHotelInfo>>;
   selectedTimeframeSource: MaybeRefOrGetter<string>;
   selectedDepartureSource: MaybeRefOrGetter<B2CLocation | null>;
   hotelOrderByIdSource: MaybeRefOrGetter<Map<string, number>>;
   enabledSource?: MaybeRefOrGetter<boolean>;
-  currentPageSource?: MaybeRefOrGetter<number>;
-  pageSizeSource?: MaybeRefOrGetter<number>;
-  serverPageModeSource?: MaybeRefOrGetter<boolean>;
 }) {
-  const queryMode = computed(() => {
-    return resolveProductsQueryMode({
-      hotels: toValue(params.hotelsSource),
-      pageSize: Number(toValue(params.pageSizeSource)),
-      currentPage: Number(toValue(params.currentPageSource)),
-      serverPageMode: Boolean(toValue(params.serverPageModeSource))
-    });
-  });
   const queriedHotelIds = computed(() => {
-    return queryMode.value.effectiveHotels.map((hotel) => String(hotel.id));
+    return toValue(params.queryModeSource).effectiveHotels.map((hotel) => String(hotel.id));
   });
   const productsList = computed(() => productsQuery.data.value?.payload.products ?? []);
   const productReference = computed(() => productsQuery.data.value?.payload.reference ?? {});
@@ -156,7 +143,7 @@ export function useOffreProductsQuery(params: {
   });
   const productQueryDescriptors = computed(() => {
     return buildOffreProductQueries({
-      hotels: queryMode.value.effectiveHotels,
+      hotels: toValue(params.queryModeSource).effectiveHotels,
       hotelInfoById: toValue(params.hotelInfoByIdSource),
       selectedTimeframe: toValue(params.selectedTimeframeSource),
       selectedDeparture: toValue(params.selectedDepartureSource),
@@ -183,7 +170,7 @@ export function useOffreProductsQuery(params: {
     queryFn: async ({ signal }) => {
       return runOffreProductsBatchQuery({
         signal,
-        queryMode: queryMode.value,
+        queryMode: toValue(params.queryModeSource),
         productQueryDescriptors: productQueryDescriptors.value,
         options: toValue(params.optionsSource),
         hotelOrderById: toValue(params.hotelOrderByIdSource)

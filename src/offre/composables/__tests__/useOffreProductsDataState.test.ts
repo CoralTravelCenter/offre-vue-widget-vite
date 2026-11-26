@@ -1,6 +1,8 @@
-import { computed, ref } from "vue";
+import { ref, toValue } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import { useOffreProductsDataState } from "@/offre/composables/useOffreProductsDataState";
+import type { useOffreProductsCacheController } from "@/offre/composables/useOffreProductsCacheState";
+import type { useOffreProductsQuery } from "@/offre/composables/useOffreProductsQuery";
 
 const mocks = vi.hoisted(() => {
   function manualRef<T>(initial: T) {
@@ -92,10 +94,12 @@ vi.mock("@/offre/composables/useOffreProductsQuery", () => ({
 describe("useOffreProductsDataState", () => {
   it("connects cache enabled state to products query and exposes query data to cache sources", () => {
     const widgetVisible = ref(true);
+    const currentPage = ref(1);
+    const isListPageMode = ref(true);
+    const hotels = ["101", "202", "303"].map((id) => ({ id, onlyhotel: false, usps: [], timeframes: [] }));
     const state = useOffreProductsDataState({
       activeRegionIdSource: ref("region-a"),
-      matchedHotelsSource: ref([{ id: "101", onlyhotel: false, usps: [], timeframes: [] }]),
-      visibleMatchedHotelsSource: ref([{ id: "101", onlyhotel: false, usps: [], timeframes: [] }]),
+      matchedHotelsSource: hotels,
       enabledSource: widgetVisible,
       optionsSource: ref({
         groupBy: "regions",
@@ -111,13 +115,14 @@ describe("useOffreProductsDataState", () => {
       selectedTimeframeSource: ref("June"),
       selectedDepartureSource: ref(null),
       hotelOrderByIdSource: ref(new Map([["101", 0]])),
-      currentPageSource: ref(1),
-      pageSizeSource: computed(() => 5),
-      serverPageModeSource: ref(true),
+      currentPageSource: currentPage,
+      pageSize: 2,
+      serverPageModeSource: isListPageMode,
       resetSignalSource: ref(0)
     });
 
-    const queryParams = mocks.queryParams as { enabledSource: { value: boolean } };
+    const queryParams = mocks.queryParams as Parameters<typeof useOffreProductsQuery>[0];
+    const cacheParams = mocks.cacheParams as Parameters<typeof useOffreProductsCacheController>[0];
     const connectedQueryState = mocks.connectedQueryState as {
       productsListSource: unknown;
       productReferenceSource: unknown;
@@ -126,7 +131,7 @@ describe("useOffreProductsDataState", () => {
       productsDataUpdatedAtSource: unknown;
     };
 
-    expect(queryParams.enabledSource.value).toBe(true);
+    expect(toValue(queryParams.enabledSource)).toBe(true);
     expect(connectedQueryState.productsListSource).toBe(mocks.productsList);
     expect(connectedQueryState.productReferenceSource).toBe(mocks.productReference);
     expect(connectedQueryState.requestStateSource).toBe(mocks.requestState);
@@ -135,7 +140,21 @@ describe("useOffreProductsDataState", () => {
     expect(state.productsList.value).toEqual([{ hotel: { id: "101" } }]);
     expect(state.shouldFetchRegionProducts.value).toBe(true);
 
+    const expectCandidates = (ids: string[]) => {
+      const candidates = toValue(queryParams.queryModeSource).effectiveHotels;
+      expect(candidates.map((hotel) => hotel.id)).toEqual(ids);
+      expect(toValue(cacheParams.visibleMatchedHotelsSource)).toBe(candidates);
+    };
+    expectCandidates(["101", "202"]);
+
+    currentPage.value = 2;
+    expectCandidates(["101", "202", "303"]);
+
+    currentPage.value = 1;
+    isListPageMode.value = false;
+    expectCandidates(["101", "202", "303"]);
+
     widgetVisible.value = false;
-    expect(queryParams.enabledSource.value).toBe(false);
+    expect(toValue(queryParams.enabledSource)).toBe(false);
   });
 });

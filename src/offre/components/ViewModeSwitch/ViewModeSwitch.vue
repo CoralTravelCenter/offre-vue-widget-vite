@@ -16,11 +16,11 @@ function toggleViewMode() {
 <template>
 	<Button
 			type="button"
-			variant="outline"
+			variant="brand-outline"
 			size="icon-lg"
 			:aria-label="isListMode ? 'Переключить на карту' : 'Переключить на список'"
 			:class="[
-				'offre-view-mode-switch p-0',
+				'offre-view-mode-switch p-0 shadow-xs',
 				isListMode ? 'offre-view-mode-switch--list' : 'offre-view-mode-switch--map'
 			]"
 			@click="toggleViewMode"

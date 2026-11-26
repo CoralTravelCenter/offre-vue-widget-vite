@@ -33,15 +33,6 @@ withDefaults(defineProps<Props>(), {
 });
 
 const modelValue = defineModel<OffreTourType>({ required: true });
-
-function getActionClass(state: "default" | "loading" | "disabled") {
-	return [
-		"offre-offer-pricing-panel__action",
-		state === "default"
-			? "offre-offer-pricing-panel__action--default"
-			: "offre-offer-pricing-panel__action--disabled"
-	];
-}
 </script>
 
 <template>
@@ -68,7 +59,7 @@ function getActionClass(state: "default" | "loading" | "disabled") {
 
         <Button
           size="brand"
-          :class="getActionClass('loading')"
+          class="offre-offer-pricing-panel__action w-full"
           disabled
         >
           Загрузка...
@@ -124,7 +115,7 @@ function getActionClass(state: "default" | "loading" | "disabled") {
           as="a"
           size="brand"
           :href="offerHref"
-          :class="getActionClass('default')"
+          class="offre-offer-pricing-panel__action w-full"
           rel="noopener noreferrer"
           target="_blank"
         >
@@ -134,7 +125,7 @@ function getActionClass(state: "default" | "loading" | "disabled") {
         <Button
           v-else
           size="brand"
-          :class="getActionClass('disabled')"
+          class="offre-offer-pricing-panel__action w-full"
           disabled
         >
           {{ disabled ? "Загрузка..." : "Недоступно" }}

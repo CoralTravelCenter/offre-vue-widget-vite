@@ -38,7 +38,7 @@
 }
 
 .region-tabs-nav__item--selected,
-.region-tabs-nav__item--selected[data-state="active"] {
+.region-tabs-nav__item--selected[data-state="on"] {
 	border-color: var(--brand-primary);
 	background: var(--brand-primary);
 	color: var(--brand-primary-foreground);

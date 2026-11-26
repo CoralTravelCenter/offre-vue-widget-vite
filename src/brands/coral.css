@@ -45,6 +45,94 @@
     --brand-leading-title: 28px;
 }
 
+:where(.offre-widget-host).offre-theme--coral:not(.offre-theme--coral-elite) {
+    --brand-button-hover: #077dad;
+    --brand-button-focus-border: #0092d0;
+    --brand-button-focus-text: #33c2ff;
+    --brand-button-pressed: #0063b3;
+    --brand-button-disabled-background: #0000000a;
+    --brand-button-disabled-border: #00000026;
+    --brand-button-disabled-text: #0000003f;
+    --brand-button-outline-icon-color: currentColor;
+
+    [data-button-tone] {
+        &:focus-visible {
+            outline: 2px solid var(--brand-button-focus-border);
+            outline-offset: 2px;
+            box-shadow: none;
+        }
+
+        &:is(:disabled, [aria-disabled="true"]) {
+            border-color: var(--button-disabled-border, var(--brand-button-disabled-border));
+            color: var(--brand-button-disabled-text);
+            opacity: 1;
+        }
+    }
+
+    [data-button-tone]:not([data-button-tone="vivid"], :disabled, [aria-disabled="true"], [aria-pressed="true"], [data-button-selected="true"]) {
+        &:hover {
+            border-color: var(--button-hover-border, var(--brand-button-hover));
+            color: var(--brand-button-hover);
+        }
+
+        &:focus-visible {
+            border-color: var(--button-focus-border, var(--brand-button-focus-border));
+            color: var(--button-focus-text, var(--brand-button-focus-text));
+        }
+
+        &:active {
+            border-color: var(--button-active-border, var(--brand-button-focus-border));
+            color: var(--button-active-text, var(--brand-button-focus-border));
+        }
+    }
+
+    [data-button-tone="vivid"]:not(:disabled, [aria-disabled="true"]) {
+        &:hover {
+            border-color: var(--brand-primary);
+            background-color: var(--brand-button-hover);
+            color: var(--brand-primary-foreground);
+            filter: none;
+        }
+
+        &:focus-visible {
+            border-color: var(--brand-button-focus-border);
+            background-color: var(--brand-button-focus-text);
+            color: var(--brand-primary-foreground);
+        }
+
+        &:active {
+            border-color: var(--brand-button-pressed);
+            background-color: var(--brand-button-pressed);
+            color: var(--brand-primary-foreground);
+        }
+    }
+
+    [data-button-tone="vivid"],
+    [data-button-tone="pale"] {
+        &:is(:disabled, [aria-disabled="true"]) {
+            background-color: var(--brand-button-disabled-background);
+        }
+    }
+
+    [data-button-tone="pale"] {
+        --button-active-border: var(--brand-button-pressed);
+        --button-active-text: var(--brand-button-pressed);
+    }
+
+    [data-button-tone="pale"]:not(:disabled, [aria-disabled="true"], [data-button-selected="true"]):hover {
+        background-color: var(--button-pale-surface, var(--brand-card));
+    }
+
+    [data-button-tone="inline"] {
+        --button-hover-border: transparent;
+        --button-focus-border: transparent;
+        --button-active-border: transparent;
+        --button-disabled-border: transparent;
+        --button-focus-text: var(--brand-button-pressed);
+        --button-active-text: var(--brand-foreground);
+    }
+}
+
 .offre-widget-host.offre-theme--coral-elite {
     --brand-primary: var(--brand-elite-primary);
     --brand-cta-primary: #000000;
@@ -58,6 +146,12 @@
 
 .offre-widget-host.offre-theme--coral-dark {
     --brand-primary: #1668dc;
+    --brand-button-hover: #0092d0;
+    --brand-button-focus-border: #1668dc;
+    --brand-button-pressed: #077dad;
+    --brand-button-disabled-background: #ffffff19;
+    --brand-button-disabled-border: #ffffff66;
+    --brand-button-disabled-text: #ffffff66;
     --brand-foreground: #fff;
     --brand-muted: #333;
     --brand-muted-foreground: #fff;

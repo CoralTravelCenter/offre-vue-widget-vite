@@ -13,11 +13,6 @@ import {
 
 export function useOffreWidgetListState(params: {
   productsSource: MaybeRefOrGetter<B2CProduct[]>;
-  activeRegionIdSource: MaybeRefOrGetter<string>;
-  resetOnActiveRegionChange?: MaybeRefOrGetter<boolean>;
-  selectedDepartureIdSource: MaybeRefOrGetter<string>;
-  selectedTimeframeSource: MaybeRefOrGetter<string>;
-  guestsFilterKeySource?: MaybeRefOrGetter<string>;
   storageKeySource?: MaybeRefOrGetter<string | null | undefined>;
   totalItemsSource?: MaybeRefOrGetter<number>;
   prePaginatedSource?: MaybeRefOrGetter<boolean>;
@@ -52,20 +47,6 @@ export function useOffreWidgetListState(params: {
   function setHotelTourType(hotelId: string, value: OffreTourType) {
     tourTypeByHotelId.value = setNextHotelTourType(tourTypeByHotelId.value, hotelId, value);
   }
-
-  watch([
-    () => toValue(params.selectedDepartureIdSource),
-    () => toValue(params.selectedTimeframeSource),
-    () => toValue(params.guestsFilterKeySource)
-  ], () => {
-    currentPage.value = 1;
-  });
-
-  watch(() => toValue(params.activeRegionIdSource), () => {
-    if (Boolean(toValue(params.resetOnActiveRegionChange) ?? true)) {
-      currentPage.value = 1;
-    }
-  });
 
   watch(totalPages, (nextTotalPages) => {
     if (currentPage.value > nextTotalPages) {

@@ -34,6 +34,7 @@ useEventListener("scroll", () => {
     <PopoverTrigger as-child>
       <button
         type="button"
+        data-button-tone="inline"
         class="offre-cashback-popover cashback"
         aria-label="Показать условия кешбэка CoralBonus"
       >
@@ -83,6 +84,7 @@ useEventListener("scroll", () => {
             </div>
             <a
               href="https://coralbonus.ru/registration?promo=R3R5VO93GKG8N1PGQC1UP0G6EICQLRWEN3Z64WZGC4YBYIKHFJV55IND5O20WUJ"
+              data-button-tone="vivid"
               class="offre-cashback-popover__activate action"
               target="_blank"
               rel="noopener noreferrer"

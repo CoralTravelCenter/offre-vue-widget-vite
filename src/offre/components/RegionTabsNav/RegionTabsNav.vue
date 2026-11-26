@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import {Tabs, TabsList, TabsTrigger} from "@/components/ui/tabs";
+import {ToggleGroup, ToggleGroupItem} from "@/components/ui/toggle-group";
 import RegionTabsNavSkeleton from "@/offre/components/RegionTabsNavSkeleton/RegionTabsNavSkeleton.vue";
 import type {RegionTabItem} from "@/offre/types";
-import {computed, nextTick, ref, watch} from "vue";
+import {computed, ref, watch} from "vue";
 
 interface Props {
 	tabs: RegionTabItem[];
@@ -22,29 +22,28 @@ const visibleTabs = computed(() => props.tabs.filter((tab) => !tab.disabled));
 const availableTabIds = computed(() => visibleTabs.value.map((tab) => tab.id));
 
 const rootRef = ref<HTMLElement | null>(null);
-const scrollerRef = ref<HTMLElement | null>(null);
 const hasInitialScrollSync = ref(false);
 
-function syncScrollerElement() {
-	scrollerRef.value = rootRef.value?.querySelector<HTMLElement>("[data-slot='tabs-list']") ?? null;
+function selectRegion(value: unknown) {
+	if (typeof value === "string" && availableTabIds.value.includes(value)) {
+		modelValue.value = value;
+	}
 }
 
-function scrollToValue(value: string, behavior: ScrollBehavior = "smooth") {
-	const container = scrollerRef.value;
-
-	if (!value || !container) {
-		return;
-	}
-
-	const activeItem = Array.from(container.children).find((element) => {
+function scrollToValue(root: HTMLElement, value: string) {
+	const container = root.querySelector("[data-slot='toggle-group']");
+	const activeItem = Array.from(container?.children ?? []).find((element) => {
 		return element instanceof HTMLElement && element.dataset.regionId === value;
 	});
 
-	if (!(activeItem instanceof HTMLElement)) {
-		return;
+	if (activeItem instanceof HTMLElement) {
+		activeItem.scrollIntoView({
+			behavior: hasInitialScrollSync.value ? "smooth" : "auto",
+			inline: "start",
+			block: "nearest"
+		});
+		hasInitialScrollSync.value = true;
 	}
-
-	activeItem.scrollIntoView({behavior, inline: "start", block: "nearest"});
 }
 
 function getTabClass(tabId: string) {
@@ -57,46 +56,42 @@ function getTabClass(tabId: string) {
 }
 
 watch(
-	[modelValue, availableTabIds],
-	async ([value, tabIds]) => {
-		syncScrollerElement();
-
-		if (!value || !tabIds.includes(value)) {
-			return;
+	[rootRef, modelValue, availableTabIds],
+	([root, value, tabIds]) => {
+		if (root && value && tabIds.includes(value)) {
+			scrollToValue(root, value);
 		}
-
-		await nextTick();
-		scrollToValue(value, hasInitialScrollSync.value ? "smooth" : "auto");
-		hasInitialScrollSync.value = true;
 	},
-	{immediate: true}
+	{flush: "post"}
 );
 </script>
 
 <template>
 	<RegionTabsNavSkeleton v-if="isLoading"/>
 	<div v-else ref="rootRef" class="region-tabs-nav region-select">
-		<Tabs
-			v-model="modelValue"
-			class="region-tabs-nav__tabs"
-		>
-			<TabsList
+		<div class="region-tabs-nav__tabs flex flex-col gap-2">
+			<ToggleGroup
+				:model-value="modelValue"
+				type="single"
+				orientation="horizontal"
 				:aria-label="ariaLabel"
-				size="brand"
+				data-slot="toggle-group"
 				class="region-tabs-nav__list offre-scroll-no-bar offre-scroll-snap-x"
+				@update:model-value="selectRegion"
 			>
-				<TabsTrigger
+				<ToggleGroupItem
 					v-for="tab in visibleTabs"
 					:key="tab.id"
 					:value="tab.id"
 					:data-region-id="tab.id"
-					size="brand"
+					data-button-tone="ghost"
+					class="inline-flex h-[calc(100%-1px)] items-center justify-center gap-1.5 whitespace-nowrap font-normal focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring data-[state=on]:shadow-sm"
 					:class="getTabClass(tab.id)"
 				>
 					{{ tab.label }}
-				</TabsTrigger>
-			</TabsList>
-		</Tabs>
+				</ToggleGroupItem>
+			</ToggleGroup>
+		</div>
 	</div>
 </template>
 

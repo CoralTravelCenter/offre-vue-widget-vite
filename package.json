@@ -7,21 +7,18 @@
     "dev:monkey": "vite --mode monkey",
     "build": "vue-tsc --noEmit -p tsconfig.app.json && vite build",
     "typecheck": "vue-tsc --noEmit -p tsconfig.app.json",
-    "test": "vitest run",
-    "test:browser": "playwright test"
+    "test": "vitest run"
   },
-  "pnpm": {
-    "overrides": {
-      "postcss-url>minimatch": "^3.1.5",
-      "ws": "^8.20.1"
-    }
+  "overrides": {
+    "postcss-url": {
+      "minimatch": "^3.1.5"
+    },
+    "ws": "^8.20.1"
   },
   "dependencies": {
-    "@tailwindcss/vite": "^4.2.2",
     "@tanstack/query-persist-client-core": "^5.92.1",
     "@tanstack/vue-query": "^5.90.5",
-    "@vueuse/core": "^10.11.1",
-    "class-variance-authority": "^0.7.1",
+    "@vueuse/core": "^14.3.0",
     "clsx": "^2.1.1",
     "dayjs": "^1.11.10",
     "lucide-vue-next": "^0.575.0",
@@ -31,7 +28,7 @@
     "vue-yandex-maps": "^3.0.2"
   },
   "devDependencies": {
-    "@playwright/test": "^1.62.1",
+    "@tailwindcss/vite": "^4.2.2",
     "@types/node": "^24.6.0",
     "@vitejs/plugin-vue": "^6.0.6",
     "jsdom": "^26.1.0",

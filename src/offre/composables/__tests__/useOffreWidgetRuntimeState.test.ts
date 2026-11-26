@@ -13,46 +13,15 @@ function createHotel(id: string): OffreHotelRuntimeEntry {
 }
 
 describe("useOffreWidgetRuntimeState", () => {
-  it("indexes hotels by id and limits visible hotels in list mode", () => {
-    const matchedHotels = ref([
-      createHotel("10"),
-      createHotel("20"),
-      createHotel("30")
-    ]);
+  it("indexes hotels and tracks list mode when the view changes", () => {
+    const matchedHotels = ref([createHotel("10"), createHotel("20")]);
     const viewMode = ref<OffreViewMode>("list");
-    const currentPage = ref(1);
-
-    const state = useOffreWidgetRuntimeState({
-      matchedHotelsSource: matchedHotels,
-      viewModeRef: viewMode,
-      currentPageRef: currentPage,
-      pageSize: 2
-    });
+    const state = useOffreWidgetRuntimeState({ matchedHotelsSource: matchedHotels, viewModeRef: viewMode });
 
     expect(state.hotelRuntimeById.value.get("20")).toBe(matchedHotels.value[1]);
-    expect(state.visibleMatchedHotels.value.map((hotel) => hotel.id)).toEqual(["10", "20"]);
+    expect(state.isListPageMode.value).toBe(true);
 
-    currentPage.value = 2;
-    expect(state.visibleMatchedHotels.value.map((hotel) => hotel.id)).toEqual(["10", "20", "30"]);
-  });
-
-  it("keeps all matched hotels visible in map mode", () => {
-    const matchedHotels = ref([
-      createHotel("10"),
-      createHotel("20"),
-      createHotel("30")
-    ]);
-    const viewMode = ref<OffreViewMode>("map");
-    const currentPage = ref(1);
-
-    const state = useOffreWidgetRuntimeState({
-      matchedHotelsSource: matchedHotels,
-      viewModeRef: viewMode,
-      currentPageRef: currentPage,
-      pageSize: 2
-    });
-
+    viewMode.value = "map";
     expect(state.isListPageMode.value).toBe(false);
-    expect(state.visibleMatchedHotels.value.map((hotel) => hotel.id)).toEqual(["10", "20", "30"]);
   });
 });

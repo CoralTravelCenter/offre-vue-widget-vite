@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import OffreResultsStateNotice from "@/offre/components/results/OffreResultsStateNotice/OffreResultsStateNotice.vue";
 
 interface ResultsStateDescriptor {
@@ -16,63 +17,35 @@ const props = defineProps<{
   productsPartial: boolean;
   noMatchedProducts: boolean;
 }>();
+
+const notice = computed(() => {
+  if (props.productsCount !== 0) return null;
+  if (props.productsError) return { ...props.state, variant: "error" as const };
+
+  if (props.hotelsInfoError || props.departuresError) {
+    return {
+      title: "Упс! Что-то пошло не так.",
+      description: props.hotelsInfoError
+        ? "Не удалось загрузить данные по отелям, попробуйте зайти позже"
+        : "Не удалось загрузить города вылета, попробуйте зайти позже",
+      modifierClass: "offre-widget__state--error",
+      variant: "error" as const
+    };
+  }
+
+  return props.productsPartial || props.noMatchedProducts
+    ? { ...props.state, variant: "warning" as const }
+    : null;
+});
 </script>
 
 <template>
-  <div
-    v-if="props.productsError && props.productsCount === 0"
-    :class="['offre-widget__state', props.state.modifierClass]"
-  >
+  <div v-if="notice" :class="['offre-widget__state', notice.modifierClass]">
     <OffreResultsStateNotice
-      :title="props.state.title"
-      :description="props.state.description"
-      variant="error"
+      :title="notice.title"
+      :description="notice.description"
+      :variant="notice.variant"
     />
   </div>
-
-  <div
-    v-else-if="props.hotelsInfoError && props.productsCount === 0"
-    class="offre-widget__state offre-widget__state--error"
-  >
-    <OffreResultsStateNotice
-      title="Упс! Что-то пошло не так."
-      description="Не удалось загрузить данные по отелям, попробуйте зайти позже"
-      variant="error"
-    />
-  </div>
-
-  <div
-    v-else-if="props.departuresError && props.productsCount === 0"
-    class="offre-widget__state offre-widget__state--error"
-  >
-    <OffreResultsStateNotice
-      title="Упс! Что-то пошло не так."
-      description="Не удалось загрузить города вылета, попробуйте зайти позже"
-      variant="error"
-    />
-  </div>
-
-  <div
-    v-else-if="props.productsPartial && props.productsCount === 0"
-    :class="['offre-widget__state', props.state.modifierClass]"
-  >
-    <OffreResultsStateNotice
-      :title="props.state.title"
-      :description="props.state.description"
-      variant="warning"
-    />
-  </div>
-
-  <div
-    v-else-if="props.noMatchedProducts && props.productsCount === 0"
-    :class="['offre-widget__state', props.state.modifierClass]"
-  >
-    <OffreResultsStateNotice
-      :title="props.state.title"
-      :description="props.state.description"
-      variant="warning"
-    />
-  </div>
-
   <slot v-else />
 </template>

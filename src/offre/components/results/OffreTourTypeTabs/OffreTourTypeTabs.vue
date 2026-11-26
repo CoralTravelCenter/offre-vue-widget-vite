@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { OffreTourType } from "@/offre/types";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 const modelValue = defineModel<OffreTourType>({ required: true });
 
@@ -20,13 +20,15 @@ const selectedValue = computed({
     return props.isHotelOnly ? "hotel" : modelValue.value;
   },
   set(value) {
-    if (!value || props.disabled) {
+    if (props.disabled || (value !== "package" && value !== "hotel")) {
       return;
     }
 
-    modelValue.value = value === "hotel" ? "hotel" : "package";
+    modelValue.value = value;
   }
 });
+
+const itemStateClass = "h-[calc(100%-1px)] gap-1.5 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none data-[state=on]:shadow-sm";
 
 const isCompact = computed(() => props.size === "compact");
 
@@ -64,29 +66,33 @@ function getHotelTriggerClass() {
 </script>
 
 <template>
-  <Tabs
-    v-model="selectedValue"
-    :class="getRootClass()"
-  >
-    <TabsList class="offre-tour-type-tabs__list">
-      <TabsTrigger
+  <div class="flex flex-col gap-2" :class="getRootClass()">
+    <ToggleGroup
+      v-model="selectedValue"
+      type="single"
+      orientation="horizontal"
+      :disabled="disabled"
+      aria-label="Тип тура"
+      class="offre-tour-type-tabs__list h-9 items-center justify-center rounded-lg"
+    >
+      <ToggleGroupItem
         v-if="!isHotelOnly"
         value="package"
-        size="brand"
-        :class="getPackageTriggerClass()"
+        data-button-tone="ghost"
+        :class="[itemStateClass, getPackageTriggerClass()]"
       >
         Пакетный тур
-      </TabsTrigger>
+      </ToggleGroupItem>
 
-      <TabsTrigger
+      <ToggleGroupItem
         value="hotel"
-        :class="getHotelTriggerClass()"
-        size="brand"
+        data-button-tone="ghost"
+        :class="[itemStateClass, getHotelTriggerClass()]"
       >
         Только отель
-      </TabsTrigger>
-    </TabsList>
-  </Tabs>
+      </ToggleGroupItem>
+    </ToggleGroup>
+  </div>
 </template>
 
 <style scoped src="./OffreTourTypeTabs.scss" lang="scss"></style>

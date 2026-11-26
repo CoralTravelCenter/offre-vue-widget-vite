@@ -6,25 +6,15 @@
 	min-height: var(--brand-control-height);
 	height: var(--brand-control-height);
 	padding: 0;
-	border: 1px solid var(--brand-control-border);
-	border-radius: var(--brand-radius-button);
-	background: var(--brand-card);
-	color: var(--brand-foreground);
 	box-shadow: none;
 	transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
-}
-
-.offre-offer-guests-control__trigger:hover {
-	border-color: var(--brand-primary);
-	background: var(--brand-card);
-	color: var(--brand-primary);
 }
 
 .offre-offer-guests-control__trigger-icon {
 	width: 16px;
 	height: 16px;
 	flex-shrink: 0;
-	color: var(--brand-foreground);
+	color: var(--brand-button-outline-icon-color, var(--brand-foreground));
 	transition: color 0.15s ease;
 }
 
@@ -114,6 +104,7 @@
 }
 
 .offre-offer-guests-control__child-age-toggle {
+	--button-pale-surface: var(--brand-guest-age-toggle-background);
 	min-width: var(--brand-guest-age-toggle-min-width);
 	padding: 8px;
 	cursor: pointer;
@@ -145,6 +136,7 @@
 }
 
 .offre-offer-guests-control__child-age-option {
+	--button-pale-surface: var(--brand-guest-age-toggle-background);
 	width: var(--brand-guest-age-option-size);
 	height: var(--brand-guest-age-option-size);
 	border-radius: 8px;
@@ -165,23 +157,6 @@
 .offre-offer-guests-control__child-age-option--default:hover {
 	background: var(--brand-primary);
 	color: #fff;
-}
-
-.offre-offer-guests-control__apply {
-	width: 100%;
-	height: var(--brand-control-height-compact);
-	padding: 0 16px;
-	border: none;
-	border-radius: var(--brand-radius-button);
-	background: var(--brand-cta-primary, var(--primary));
-	color: var(--brand-cta-primary-foreground, var(--primary-foreground));
-	font-size: var(--brand-text-body, 14px);
-	line-height: var(--brand-leading-button);
-	transition: background-color 0.15s ease;
-}
-
-.offre-offer-guests-control__apply:hover {
-	background: color-mix(in srgb, var(--brand-cta-primary, var(--primary)) 90%, transparent);
 }
 
 @media (min-width: 1024px) {

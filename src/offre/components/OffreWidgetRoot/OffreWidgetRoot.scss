@@ -74,25 +74,6 @@
 	margin-top: 16px;
 }
 
-.offre-widget__load-more-button {
-	min-width: 180px;
-	border: none;
-	border-radius: var(--brand-radius-button);
-	line-height: var(--brand-leading-button);
-	background: var(--brand-cta-primary, var(--primary));
-	color: var(--brand-cta-primary-foreground, var(--primary-foreground));
-}
-
-.offre-widget__load-more-button:hover {
-	background: color-mix(in srgb, var(--brand-cta-primary, var(--primary)) 90%, transparent);
-}
-
-.offre-widget__load-more-button:disabled {
-	background: var(--brand-cta-primary, var(--primary));
-	color: var(--brand-cta-primary-foreground, var(--primary-foreground));
-	opacity: 1;
-}
-
 .offre-widget__load-more-summary {
 	padding: 8px 12px;
 	border-radius: var(--brand-radius-button);

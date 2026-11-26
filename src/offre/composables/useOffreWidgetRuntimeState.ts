@@ -4,8 +4,6 @@ import type { OffreHotelRuntimeEntry, OffreViewMode } from "@/offre/types";
 export function useOffreWidgetRuntimeState(params: {
   matchedHotelsSource: MaybeRefOrGetter<OffreHotelRuntimeEntry[]>;
   viewModeRef: Ref<OffreViewMode>;
-  currentPageRef: Ref<number>;
-  pageSize: number;
 }) {
   const matchedHotels = computed(() => toValue(params.matchedHotelsSource));
 
@@ -20,17 +18,8 @@ export function useOffreWidgetRuntimeState(params: {
     return params.viewModeRef.value === "list";
   });
 
-  const visibleMatchedHotels = computed(() => {
-    if (!isListPageMode.value) {
-      return matchedHotels.value;
-    }
-
-    return matchedHotels.value.slice(0, params.currentPageRef.value * params.pageSize);
-  });
-
   return {
     hotelRuntimeById,
-    isListPageMode,
-    visibleMatchedHotels
+    isListPageMode
   };
 }

@@ -328,13 +328,6 @@ vi.mock("@/offre/components/results/OffreOffersListSkeleton/OffreOffersListSkele
   }
 }));
 
-vi.mock("@/offre/components/results/OffreMapViewSkeleton/OffreMapViewSkeleton.vue", () => ({
-  default: {
-    name: "OffreMapViewSkeletonStub",
-    template: "<div data-testid='map-view-skeleton'>map-skeleton</div>"
-  }
-}));
-
 vi.mock("@/offre/components/results/OffreMapView/OffreMapView.vue", () => ({
   default: {
     name: "OffreMapViewStub",
@@ -495,8 +488,10 @@ describe("OffreWidgetRoot", () => {
     view.unmount();
   });
 
-  it("renders the error notice branch when products failed and nothing is cached", async () => {
+  it("prioritizes the products error over bootstrap errors when nothing is cached", async () => {
     mocks.effectiveProductsError.value = true;
+    mocks.hotelsInfoError.value = true;
+    mocks.departuresError.value = true;
     mocks.productsListState.value = {
       title: "Упс! Что-то пошло не так.",
       description: "Но мы это исправим, попробуйте зайти позже",
@@ -508,13 +503,15 @@ describe("OffreWidgetRoot", () => {
     const notice = view.container.querySelector("[data-testid='results-state-notice']");
 
     expect(notice?.textContent).toContain("Упс! Что-то пошло не так.");
+    expect(notice?.textContent).toContain("Но мы это исправим, попробуйте зайти позже");
     expect(notice?.textContent).toContain("error");
 
     view.unmount();
   });
 
-  it("renders the error notice branch when hotel info bootstrap failed", async () => {
+  it("prioritizes the hotel info error over the departures error", async () => {
     mocks.hotelsInfoError.value = true;
+    mocks.departuresError.value = true;
 
     const view = await mountRoot();
     const notice = view.container.querySelector("[data-testid='results-state-notice']");

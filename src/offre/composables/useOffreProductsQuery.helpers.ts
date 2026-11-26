@@ -10,20 +10,6 @@ export interface OffreProductsQueryMode {
   effectiveHotels: OffreHotelRuntimeEntry[];
 }
 
-export function getEffectiveHotels(params: {
-  hotels: OffreHotelRuntimeEntry[];
-  pageSize: number;
-  currentPage: number;
-  serverPageMode: boolean;
-}) {
-  if (!params.serverPageMode) {
-    return params.hotels;
-  }
-
-  const visibleHotelsCount = params.currentPage * params.pageSize;
-  return params.hotels.slice(0, visibleHotelsCount);
-}
-
 export function resolveProductsQueryMode(params: {
   hotels: OffreHotelRuntimeEntry[];
   pageSize?: number | null;
@@ -39,12 +25,7 @@ export function resolveProductsQueryMode(params: {
     currentPage,
     serverPageMode,
     totalHotels: params.hotels.length,
-    effectiveHotels: getEffectiveHotels({
-      hotels: params.hotels,
-      pageSize,
-      currentPage,
-      serverPageMode
-    })
+    effectiveHotels: serverPageMode ? params.hotels.slice(0, currentPage * pageSize) : params.hotels
   };
 }
 

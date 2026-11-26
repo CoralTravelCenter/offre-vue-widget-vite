@@ -68,6 +68,7 @@ function getStarClass(isFilled: boolean) {
 	<div :class="getRootClass(props.mobile)">
 		<button
 			type="button"
+			data-button-tone="ghost"
 			class="offre-map-overlay-card__close"
 			aria-label="Закрыть"
 			@click.stop="emit('close')"

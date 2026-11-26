@@ -1,6 +1,7 @@
 import { computed, ref } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useOffreProductsQuery } from "@/offre/composables/useOffreProductsQuery";
+import { resolveProductsQueryMode } from "@/offre/composables/useOffreProductsQuery.helpers";
 import type { OffreHotelRuntimeEntry } from "@/offre/types";
 import type { OffreProductsBatchResult } from "@/offre/api";
 
@@ -124,7 +125,12 @@ function createQueryState() {
       regionsOrder: [],
       sortBy: "price"
     }),
-    hotelsSource: hotels,
+    queryModeSource: computed(() => resolveProductsQueryMode({
+      hotels: hotels.value,
+      currentPage: currentPage.value,
+      pageSize: pageSize.value,
+      serverPageMode: true
+    })),
     hotelInfoByIdSource: ref(new Map()),
     selectedTimeframeSource: ref("June"),
     selectedDepartureSource: ref({
@@ -137,10 +143,7 @@ function createQueryState() {
       ["202", 1],
       ["303", 2]
     ])),
-    enabledSource: enabled,
-    currentPageSource: currentPage,
-    pageSizeSource: computed(() => pageSize.value),
-    serverPageModeSource: ref(true)
+    enabledSource: enabled
   });
 
   return {

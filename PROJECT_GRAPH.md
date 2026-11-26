@@ -260,10 +260,10 @@ flowchart LR
 ## Проверки
 
 ```text
-pnpm run typecheck   # TypeScript contract
-pnpm run test        # unit/component regression suite
-pnpm run build       # production IIFE + CSS
-pnpm run dev:monkey  # smoke на живой хост-странице
+npm run typecheck   # TypeScript contract
+npm test             # unit/component regression suite
+npm run build       # production IIFE + CSS
+npm run dev:monkey  # smoke на живой хост-странице
 ```
 
 Тесты лежат рядом с app/widget файлами или в `__tests__` соответствующего feature-слоя. При изменении orchestration сначала ищи тест одноимённого composable; при изменении pure helper — тест в `src/offre/lib/__tests__`.

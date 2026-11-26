@@ -191,7 +191,7 @@ function resetToInitial() {
 		<PopoverTrigger as-child>
 			<Button
 				type="button"
-				variant="outline"
+				variant="brand-outline"
 				size="brand"
 				:disabled="disabled"
 				class="offre-offer-guests-control__trigger"
@@ -217,6 +217,7 @@ function resetToInitial() {
 
 					<button
 						type="button"
+						data-button-tone="inline"
 						class="offre-offer-guests-control__reset"
 						:disabled="!canReset"
 						@click="resetToInitial"
@@ -266,6 +267,8 @@ function resetToInitial() {
 
 								<button
 									type="button"
+									data-button-tone="pale"
+									:data-button-selected="activeChildAgeGridIndex === index"
 									:class="getChildAgeToggleClass(index)"
 									@click="toggleChildAgeGrid(index)"
 								>
@@ -281,6 +284,8 @@ function resetToInitial() {
 									v-for="childAge in CHILD_AGE_OPTIONS"
 									:key="childAge"
 									type="button"
+									data-button-tone="pale"
+									:data-button-selected="childAge === age"
 									:class="getChildAgeOptionClass(childAge, age)"
 									@click="updateChildAge(index, String(childAge))"
 								>
@@ -295,8 +300,8 @@ function resetToInitial() {
 
 				<Button
 					type="button"
-					size="brand"
-					class="offre-offer-guests-control__apply"
+					size="brand-compact"
+					class="offre-offer-guests-control__apply w-full"
 					@click="applyDraft"
 				>
 					Применить
