@@ -78,7 +78,6 @@ function getRootClass(disabled: boolean, rootClass: HTMLAttributes["class"]) {
 			</SelectTrigger>
 
 			<SelectContent
-					:body-lock="false"
 					variant="brand"
 					:class="[
 						'offre-control-select__content',
