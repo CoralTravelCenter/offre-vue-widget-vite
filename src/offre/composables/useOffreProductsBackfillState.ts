@@ -11,9 +11,11 @@ export function useOffreProductsBackfillState(params: {
   productsErrorSource: MaybeRefOrGetter<boolean>;
   productsPartialSource: MaybeRefOrGetter<boolean>;
   activeRegionIdSource: MaybeRefOrGetter<string>;
+  enabledSource?: MaybeRefOrGetter<boolean>;
   resetSignalSource?: MaybeRefOrGetter<unknown>;
   pageSize: number;
 }) {
+  const enabled = computed(() => toValue(params.enabledSource) ?? true);
   const targetProductsCount = computed(() => {
     return Math.min(
       Math.max(1, Number(toValue(params.currentPageSource)) || 1) * params.pageSize,
@@ -29,7 +31,8 @@ export function useOffreProductsBackfillState(params: {
   const backfillPending = computed(() => {
     const requestState = toValue(params.requestStateSource);
 
-    return (requestState === "success" || requestState === "partial")
+    return enabled.value
+      && (requestState === "success" || requestState === "partial")
       && !toValue(params.productsErrorSource)
       && toValue(params.productsCountSource) < targetProductsCount.value
       && queriedHotelsCount.value < toValue(params.totalHotelsSource);
@@ -43,6 +46,10 @@ export function useOffreProductsBackfillState(params: {
   }, { immediate: true, flush: "post" });
 
   watch(() => toValue(params.currentPageSource), (currentPage) => {
+    if (!enabled.value) {
+      return;
+    }
+
     params.queryPageRef.value = Math.max(
       params.queryPageRef.value,
       Math.max(1, Number(currentPage) || 1)

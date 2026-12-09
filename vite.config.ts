@@ -39,6 +39,34 @@ export default defineConfig(({mode}) => {
 
     return {
         plugins,
+        css: {
+            postcss: {
+                plugins: [{
+                    postcssPlugin: "offre-tailwind-isolation",
+                    OnceExit(root) {
+                        // Tailwind generates document-level registrations and fallback resets.
+                        root.walkDecls((declaration) => {
+                            declaration.prop = declaration.prop.replace(/^--tw-/, "--offre-tw-");
+                            declaration.value = declaration.value.replace(/--tw-(?=[\w-])/g, "--offre-tw-");
+                        });
+                        root.walkAtRules("property", (rule) => {
+                            rule.params = rule.params.replace(/^--tw-/, "--offre-tw-");
+                        });
+                        root.walkAtRules("layer", (layer) => {
+                            if (layer.params === "properties") {
+                                layer.params = "offre-properties";
+                                layer.walkRules((rule) => {
+                                    rule.selectors = rule.selectors.flatMap((selector) => [
+                                        `.offre-widget-host${selector === "*" ? "" : selector}`,
+                                        `.offre-widget-host ${selector}`,
+                                    ]);
+                                });
+                            }
+                        });
+                    },
+                }],
+            },
+        },
         resolve: {
             alias: {
                 "@": fileURLToPath(new URL("./src", import.meta.url)),

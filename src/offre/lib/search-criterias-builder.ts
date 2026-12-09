@@ -47,14 +47,6 @@ export function buildOffreProductQueries(params: {
     const existingDescriptor = groupedQueries.get(groupKey);
 
     if (existingDescriptor) {
-      const hasArrivalLocation = existingDescriptor.searchCriterias.arrivalLocations.some((existingLocation) => {
-        return createArrivalLocationKey(existingLocation) === createArrivalLocationKey(arrivalLocation);
-      });
-
-      if (!hasArrivalLocation) {
-        existingDescriptor.searchCriterias.arrivalLocations.push(arrivalLocation);
-      }
-
       const hasHotel = existingDescriptor.hotels.some((entry) => entry.hotelId === String(hotel.id));
 
       if (!hasHotel) {
@@ -122,11 +114,16 @@ export function buildOffreProductQueries(params: {
     });
   }
 
-  return Array.from(groupedQueries.values()).map((descriptor) => {
+  return Array.from(groupedQueries.values(), (descriptor) => {
+    const arrivalLocations = new Map(descriptor.hotels.map(({ arrivalLocation }) => {
+      return [createArrivalLocationKey(arrivalLocation), arrivalLocation] as const;
+    }));
+
     return {
       ...descriptor,
       searchCriterias: {
         ...descriptor.searchCriterias,
+        arrivalLocations: [...arrivalLocations.values()],
         paging: {
           ...descriptor.searchCriterias.paging,
           pageSize: descriptor.hotels.length

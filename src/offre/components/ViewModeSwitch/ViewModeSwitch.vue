@@ -25,8 +25,8 @@ function toggleViewMode() {
 			]"
 			@click="toggleViewMode"
 	>
-		<MapPinned v-if="isListMode" class="offre-view-mode-switch__icon size-4"/>
-		<List v-else class="offre-view-mode-switch__icon size-4"/>
+		<MapPinned v-if="isListMode" class="offre-view-mode-switch__icon" data-icon="inline-start"/>
+		<List v-else class="offre-view-mode-switch__icon" data-icon="inline-start"/>
 	</Button>
 </template>
 

@@ -64,15 +64,12 @@ export function buildProductsQueryTimingDebugPayload(params: {
   return {
     totalDurationMs: params.totalDurationMs,
     primaryDurationMs: params.primaryDurationMs,
-    fallbackDurationMs: 0,
     serverPageMode: params.queryMode.serverPageMode,
     currentPage: params.queryMode.currentPage,
     pageSize: params.queryMode.pageSize,
     totalHotels: params.queryMode.totalHotels,
     primaryQueryCount: params.productQueryDescriptors.length,
-    fallbackQueryCount: 0,
     primaryHotelCount: params.productQueryDescriptors.reduce((sum, descriptor) => sum + descriptor.hotels.length, 0),
-    fallbackHotelCount: 0,
     requestState: params.batchResult.meta.requestState,
     resultProducts: params.batchResult.payload.products.length
   };

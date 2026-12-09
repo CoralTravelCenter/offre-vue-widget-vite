@@ -18,6 +18,7 @@ import {
   type NormalizedWidgetHotelDescriptor
 } from "@/offre/lib/payload";
 import { buildWidgetPersistenceKey } from "@/offre/lib/offre-widget-root";
+import { resolveProductPrice } from "@/offre/lib/products-batch";
 import type { OffreViewMode } from "@/offre/types";
 import { markOffrePerformance, OFFRE_PERFORMANCE_MARKS } from "@/lib/offre-performance";
 
@@ -144,6 +145,8 @@ export function useOffreWidgetController(params: OffreWidgetControllerParams) {
     matchedHotelsSource: matchedHotelsDirectory,
     viewModeRef: viewMode
   });
+  const sortByPrice = computed(() => effectiveSearchOptions.value.sortBy === "price");
+  const serverPageMode = computed(() => isListPageMode.value && !sortByPrice.value);
 
   const productsState = useOffreProductsDataState({
     activeRegionIdSource: activeRegionId,
@@ -156,7 +159,7 @@ export function useOffreWidgetController(params: OffreWidgetControllerParams) {
     hotelOrderByIdSource: hotelOrderById,
     currentPageSource: productsQueryPage,
     pageSize: PRODUCTS_PAGE_SIZE,
-    serverPageModeSource: isListPageMode,
+    serverPageModeSource: serverPageMode,
     resetSignalSource: currentProductsResetSignal
   });
   const {
@@ -186,22 +189,27 @@ export function useOffreWidgetController(params: OffreWidgetControllerParams) {
     productsErrorSource: effectiveProductsError,
     productsPartialSource: productsPartial,
     activeRegionIdSource: activeRegionId,
+    enabledSource: () => !sortByPrice.value,
     resetSignalSource: currentProductsResetSignal,
     pageSize: PRODUCTS_PAGE_SIZE
   });
+  const orderedRegionProducts = computed(() => {
+    const products = regionProductsSource.value;
+    return sortByPrice.value
+      ? [...products].sort((left, right) => resolveProductPrice(left) - resolveProductPrice(right))
+      : products;
+  });
   const visibleRegionProducts = computed(() => {
-    if (!isListPageMode.value) {
-      return regionProductsSource.value;
-    }
-
-    return regionProductsSource.value.slice(0, currentPage.value * PRODUCTS_PAGE_SIZE);
+    return isListPageMode.value
+      ? orderedRegionProducts.value.slice(0, currentPage.value * PRODUCTS_PAGE_SIZE)
+      : orderedRegionProducts.value;
   });
 
   const listState = useOffreWidgetListState({
     productsSource: visibleRegionProducts,
     storageKeySource: viewModePersistenceKey,
     totalItemsSource: computed(() => {
-      return isListPageMode.value ? matchedHotelsDirectory.value.length : regionProductsSource.value.length;
+      return serverPageMode.value ? matchedHotelsDirectory.value.length : regionProductsSource.value.length;
     }),
     prePaginatedSource: isListPageMode,
     viewModeRef: viewMode,
@@ -218,6 +226,7 @@ export function useOffreWidgetController(params: OffreWidgetControllerParams) {
 
   const loadMoreState = useOffreLoadMoreState({
     currentPageRef: currentPage,
+    serverPageModeSource: serverPageMode,
     canLoadMoreSource: canLoadMore,
     totalProductsSource: totalProducts,
     paginatedProductsLengthSource: computed(() => paginatedProducts.value.length),

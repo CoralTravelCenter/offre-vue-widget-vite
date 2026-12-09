@@ -28,10 +28,5 @@ const normalizedOptions = computed(() => {
 		:options="normalizedOptions"
 		:placeholder="placeholder"
 		label="Период поездки"
-		root-class="offre-month-select"
-		trigger-class="offre-month-select__trigger"
-		value-class="offre-month-select__value"
-		content-class="offre-month-select__content"
-		item-class="offre-month-select__item"
 	/>
 </template>

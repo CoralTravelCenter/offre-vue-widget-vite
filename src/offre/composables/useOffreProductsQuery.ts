@@ -4,18 +4,21 @@ import {
   classifyB2CApiFailure,
   hotelPriceSearchList,
   logOffreDebug,
-  packagePriceSearchList
+  packagePriceSearchList,
+  shouldDebugOffreRequests
 } from "@/offre/api";
 import type {
   B2CHotelInfo,
   B2CLocation,
+  B2CPriceSearchCriterias,
   OffreProductsBatchResult
 } from "@/offre/api";
 import type { NormalizedOffreWidgetOptions } from "@/offre/lib/payload";
-import { aggregateProductsBatch } from "@/offre/lib/products-batch";
+import { aggregateProductsBatch, getPriceSearchProducts } from "@/offre/lib/products-batch";
 import {
   buildOffreProductQueries,
 } from "@/offre/lib/search-criterias";
+import { createArrivalLocationKey } from "@/offre/lib/search-criterias-helpers";
 import { offreQueryConfig, offreQueryKeys, offreQueryPersisters } from "@/offre/query";
 import { runConcurrentSettledTasks } from "@/lib/concurrency";
 import {
@@ -33,6 +36,7 @@ import {
 } from "@/lib/offre-performance";
 
 const PRODUCTS_QUERY_CONCURRENCY = 6;
+const MAX_PRICE_SEARCH_ATTEMPTS = 3;
 
 function isAbortError(error: unknown) {
   return classifyB2CApiFailure(error).kind === "abort";
@@ -51,40 +55,119 @@ async function runOffreProductsBatchQuery(params: {
     hotelCount: params.queryMode.effectiveHotels.length,
     currentPage: params.queryMode.currentPage
   });
-  const primaryTasks = params.productQueryDescriptors.map((descriptor) => {
-    return () => descriptor.onlyhotel
-      ? hotelPriceSearchList(descriptor.searchCriterias, { signal: params.signal })
-      : packagePriceSearchList(descriptor.searchCriterias, { signal: params.signal });
-  });
-  const primaryStartedAt = getOffrePerformanceNow();
-  const primaryResponses = await runConcurrentSettledTasks(primaryTasks, PRODUCTS_QUERY_CONCURRENCY);
-  const primaryDurationMs = Math.round(getOffrePerformanceNow() - primaryStartedAt);
+  async function searchPrices(onlyHotel: boolean, criteria: B2CPriceSearchCriterias) {
+    params.signal.throwIfAborted();
+    const response = await (onlyHotel
+      ? hotelPriceSearchList(criteria, { signal: params.signal })
+      : packagePriceSearchList(criteria, { signal: params.signal }));
 
-  for (const response of primaryResponses) {
-    if (response.status === "rejected" && isAbortError(response.reason)) {
-      throw response.reason;
+    if (params.options.sortBy !== "price") {
+      return response;
     }
+
+    const { result } = response;
+    return {
+      ...response,
+      result: {
+        ...result,
+        products: result.products?.filter((product) => product.offers?.length),
+        topProducts: result.topProducts?.filter((product) => product.offers?.length)
+      }
+    };
   }
 
-  logOffreDebug("products-query descriptors", {
-    ...buildProductsQueryDescriptorsDebugPayload(params.queryMode, params.productQueryDescriptors)
-  });
+  async function searchGroupPrices(descriptors: typeof params.productQueryDescriptors) {
+    const tasks = descriptors.map(({ onlyhotel, searchCriterias }) => {
+      return () => searchPrices(onlyhotel, searchCriterias);
+    });
+    const responses = await runConcurrentSettledTasks(tasks, PRODUCTS_QUERY_CONCURRENCY);
+
+    for (const response of responses) {
+      if (response.status === "rejected" && isAbortError(response.reason)) {
+        throw response.reason;
+      }
+    }
+
+    return responses;
+  }
+
+  const debugRequests = shouldDebugOffreRequests();
+  const maxAttempts = params.options.sortBy === "price" ? MAX_PRICE_SEARCH_ATTEMPTS : 1;
+  let descriptors = params.productQueryDescriptors;
+  const primaryStartedAt = getOffrePerformanceNow();
+  let attemptResponses = await searchGroupPrices(descriptors);
+  const primaryFinishedAt = getOffrePerformanceNow();
+  const responses = [...attemptResponses];
+
+  for (let attempt = 1; attempt < maxAttempts; attempt += 1) {
+    const remainingDescriptors: typeof descriptors = [];
+    for (const [index, response] of attemptResponses.entries()) {
+      if (response.status !== "fulfilled") {
+        continue;
+      }
+
+      const products = getPriceSearchProducts(response.value.result);
+      if (attempt === 1 && products.length === 0) {
+        continue;
+      }
+
+      const { hotels, onlyhotel, searchCriterias } = descriptors[index];
+      const returnedHotelIds = new Set(products.map((product) => {
+        return String(product.hotel?.id ?? "").trim();
+      }));
+      const missingHotels = hotels.filter(({ hotelId }) => !returnedHotelIds.has(hotelId));
+      if (missingHotels.length === 0) {
+        continue;
+      }
+
+      const missingLocations = new Set(missingHotels.map(({ arrivalLocation }) => {
+        return createArrivalLocationKey(arrivalLocation);
+      }));
+      remainingDescriptors.push({
+        hotels: missingHotels,
+        onlyhotel,
+        searchCriterias: {
+          ...searchCriterias,
+          arrivalLocations: searchCriterias.arrivalLocations.filter((location) => {
+            return missingLocations.has(createArrivalLocationKey(location));
+          }),
+          paging: { ...searchCriterias.paging, pageSize: missingHotels.length }
+        }
+      });
+    }
+
+    if (remainingDescriptors.length === 0) {
+      break;
+    }
+
+    descriptors = remainingDescriptors;
+    attemptResponses = await searchGroupPrices(descriptors);
+    responses.push(...attemptResponses);
+  }
 
   const batchResult = aggregateProductsBatch({
-    responses: primaryResponses,
+    responses,
     options: params.options,
     hotelOrderById: params.hotelOrderById
   });
 
-  logOffreDebug("products-query timing", {
-    ...buildProductsQueryTimingDebugPayload({
-      queryMode: params.queryMode,
-      productQueryDescriptors: params.productQueryDescriptors,
-      batchResult,
-      totalDurationMs: Math.round(getOffrePerformanceNow() - totalStartedAt),
-      primaryDurationMs
-    })
-  });
+  if (debugRequests) {
+    logOffreDebug(
+      "products-query descriptors",
+      buildProductsQueryDescriptorsDebugPayload(params.queryMode, params.productQueryDescriptors)
+    );
+
+    logOffreDebug(
+      "products-query timing",
+      buildProductsQueryTimingDebugPayload({
+        queryMode: params.queryMode,
+        productQueryDescriptors: params.productQueryDescriptors,
+        batchResult,
+        totalDurationMs: Math.round(getOffrePerformanceNow() - totalStartedAt),
+        primaryDurationMs: Math.round(primaryFinishedAt - primaryStartedAt)
+      })
+    );
+  }
 
   markOffrePerformance(OFFRE_PERFORMANCE_MARKS.productsRequestEnd, {
     queryCount: params.productQueryDescriptors.length,
@@ -151,9 +234,12 @@ export function useOffreProductsQuery(params: {
     });
   });
   const productQueryKey = computed(() => {
-    return offreQueryKeys.productsBatch(
+    const key = offreQueryKeys.productsBatch(
       productQueryDescriptors.value.map((descriptor) => descriptor.searchCriterias)
     );
+    return toValue(params.optionsSource).sortBy === "price"
+      ? [...key, "retry-missing-hotel-group", MAX_PRICE_SEARCH_ATTEMPTS] as const
+      : key;
   });
   const queryEnabled = computed(() => {
     return Boolean(toValue(params.enabledSource) ?? true)

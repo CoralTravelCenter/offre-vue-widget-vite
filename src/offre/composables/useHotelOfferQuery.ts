@@ -4,6 +4,7 @@ import { hotelPriceSearchList } from "@/offre/api";
 import type { B2COffer, B2CProductHotel } from "@/offre/api";
 import { buildHotelOfferSearchCriterias } from "@/offre/lib/hotel-offer";
 import type { NormalizedOffreWidgetOptions } from "@/offre/lib/payload";
+import { getPriceSearchProducts } from "@/offre/lib/products-batch";
 import { offreQueryConfig, offreQueryKeys, offreQueryPersisters } from "@/offre/query";
 
 export function useHotelOfferQuery(params: {
@@ -39,7 +40,7 @@ export function useHotelOfferQuery(params: {
       }
 
       const response = await hotelPriceSearchList(searchCriterias.value, { signal });
-      return response.result.products?.[0]?.offers?.[0] ?? null;
+      return getPriceSearchProducts(response.result)[0]?.offers?.[0] ?? null;
     }
   });
 

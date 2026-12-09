@@ -1,8 +1,6 @@
-@layer theme, base, components, utilities;
-
 @import "../brands/coral.css";
 @import "../brands/sunmar.css";
-@import "tailwindcss/utilities.css" layer(utilities);
+@import "tailwindcss/utilities.css";
 @reference "tailwindcss/theme.css";
 @config "../../tailwind.config.ts";
 
@@ -19,8 +17,6 @@
     --text-base: 1rem;
     --text-base--line-height: calc(1.5 / 1);
     --font-weight-normal: 400;
-    --animate-spin: spin 1s linear infinite;
-    --animate-pulse: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
     --default-transition-duration: 0.15s;
     --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.06);
@@ -112,6 +108,9 @@
 }
 
 @theme inline {
+    --animate-spin: offre-spin 1s linear infinite;
+    --animate-pulse: offre-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+
     --color-background: var(--background);
     --color-foreground: var(--foreground);
     --color-card: var(--card);
@@ -150,72 +149,86 @@
     --shadow-select-content: var(--brand-shadow-popover);
 }
 
-@layer base {
-    .offre-widget-host,
-    .offre-widget-host *,
-    .offre-widget-host::before,
-    .offre-widget-host::after,
-    .offre-widget-host *::before,
-    .offre-widget-host *::after {
-        box-sizing: border-box;
-    }
-
-    .offre-widget-host {
-        color: var(--foreground);
-        font-family: inherit;
-        line-height: 1.5;
-    }
-
-    .offre-widget-host :where(h1, h2, h3, h4, h5, h6, p) {
-        margin: 0;
-    }
-
-    .offre-widget-host :where(ol, ul, menu) {
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
-
-    .offre-widget-host :where(button, input, select, optgroup, textarea) {
-        margin: 0;
-        color: inherit;
-        font: inherit;
-        letter-spacing: inherit;
-    }
-
-    .offre-widget-host :where(button) {
-        appearance: none;
-        padding: 0;
-        border: 0;
-        background: transparent;
-    }
-
-    .offre-widget-host :where(button, [role="button"]):not(:disabled) {
-        cursor: pointer;
-    }
-
-    .offre-widget-host :where(img, svg, video, canvas) {
-        display: block;
-        max-width: 100%;
-    }
+.offre-widget-host,
+.offre-widget-host *,
+.offre-widget-host::before,
+.offre-widget-host::after,
+.offre-widget-host *::before,
+.offre-widget-host *::after {
+    box-sizing: border-box;
 }
 
-.offre-scroll-no-bar {
+.offre-widget-host {
+    color: var(--foreground);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 400;
+    letter-spacing: normal;
+    line-height: 1.5;
+}
+
+.offre-widget-host :where(h1, h2, h3, h4, h5, h6, p) {
+    margin: 0;
+}
+
+.offre-widget-host :where(a) {
+    color: inherit;
+    text-decoration: inherit;
+}
+
+.offre-widget-host :where(ol, ul, menu) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.offre-widget-host :where(button, input, select, optgroup, textarea) {
+    margin: 0;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+}
+
+.offre-widget-host :where(button) {
+    appearance: none;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+.offre-widget-host :where(button, [role="button"]):not(:disabled) {
+    cursor: pointer;
+}
+
+.offre-widget-host :where(img, svg, video, canvas) {
+    display: block;
+    max-width: 100%;
+}
+
+.offre-widget-host .offre-scroll-no-bar {
     -ms-overflow-style: none;
     scrollbar-width: none;
 }
 
-.offre-scroll-no-bar::-webkit-scrollbar {
+.offre-widget-host .offre-scroll-no-bar::-webkit-scrollbar {
     display: none;
 }
 
-.offre-scroll-snap-x {
+.offre-widget-host .offre-scroll-snap-x {
     overflow-x: scroll;
     scroll-snap-type: x mandatory;
     scroll-padding-inline: 8px;
     padding-inline: 8px;
 }
 
-.offre-scroll-snap-x > * {
+.offre-widget-host .offre-scroll-snap-x > * {
     scroll-snap-align: start;
+}
+
+@keyframes offre-spin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes offre-pulse {
+    50% { opacity: 0.5; }
 }

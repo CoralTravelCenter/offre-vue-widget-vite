@@ -206,7 +206,6 @@ function resetToInitial() {
 			size="brand"
 			side="top"
 			align="end"
-			:side-offset="12"
 			class="offre-offer-guests-control__content"
 		>
 			<div class="offre-offer-guests-control__body">

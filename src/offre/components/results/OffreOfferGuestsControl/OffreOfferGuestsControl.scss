@@ -24,7 +24,7 @@
 	line-height: var(--brand-leading-control);
 }
 
-:global(.offre-offer-guests-control__content) {
+:global(.offre-widget-host [data-slot="popover-content"].offre-offer-guests-control__content) {
 	width: auto;
 	min-width: var(--brand-guest-popover-min-width);
 	max-width: calc(100vw - 24px);
@@ -104,7 +104,6 @@
 }
 
 .offre-offer-guests-control__child-age-toggle {
-	--button-pale-surface: var(--brand-guest-age-toggle-background);
 	min-width: var(--brand-guest-age-toggle-min-width);
 	padding: 8px;
 	cursor: pointer;
@@ -136,7 +135,6 @@
 }
 
 .offre-offer-guests-control__child-age-option {
-	--button-pale-surface: var(--brand-guest-age-toggle-background);
 	width: var(--brand-guest-age-option-size);
 	height: var(--brand-guest-age-option-size);
 	border-radius: 8px;

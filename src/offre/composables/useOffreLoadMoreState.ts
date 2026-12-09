@@ -2,6 +2,7 @@ import { computed, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from "
 
 export function useOffreLoadMoreState(params: {
   currentPageRef: Ref<number>;
+  serverPageModeSource?: MaybeRefOrGetter<boolean>;
   canLoadMoreSource: MaybeRefOrGetter<boolean>;
   totalProductsSource: MaybeRefOrGetter<number>;
   paginatedProductsLengthSource: MaybeRefOrGetter<number>;
@@ -106,8 +107,11 @@ export function useOffreLoadMoreState(params: {
     }
 
     loadMoreIssueMessage.value = "";
-    pendingLoadMoreRequest.value = true;
-    loadMoreStartProductsLength.value = toValue(params.paginatedProductsLengthSource);
+    if (toValue(params.serverPageModeSource) ?? true) {
+      pendingLoadMoreRequest.value = true;
+      loadMoreStartProductsLength.value = toValue(params.paginatedProductsLengthSource);
+    }
+
     params.currentPageRef.value += 1;
   }
 

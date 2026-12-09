@@ -60,7 +60,7 @@ function stripReferenceFields(result: B2CPriceSearchResult) {
   return reference as B2CPriceSearchReference;
 }
 
-function resolveProductPrice(product: B2CProduct) {
+export function resolveProductPrice(product: B2CProduct) {
   return Number(product?.offers?.[0]?.price?.amount) || Number.MAX_SAFE_INTEGER;
 }
 

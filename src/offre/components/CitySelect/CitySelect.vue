@@ -47,10 +47,5 @@ const normalizedOptions = computed(() => {
 		:options="normalizedOptions"
 		:placeholder="placeholder"
 		label="Город вылета"
-		root-class="offre-city-select"
-		trigger-class="offre-city-select__trigger"
-		value-class="offre-city-select__value"
-		content-class="offre-city-select__content"
-		item-class="offre-city-select__item"
 	/>
 </template>
