@@ -7,6 +7,7 @@ import {Skeleton} from "@/components/ui/skeleton";
 
 interface Props {
 	hotelId: string;
+	hotelName: string;
 	priceLabel?: string;
 	isFamilyClub?: boolean;
 	isEliteHotel?: boolean;
@@ -40,8 +41,11 @@ const showPriceSkeleton = computed(() => Boolean(!props.isOpen && props.isLoadin
 </script>
 
 <template>
-	<div
+	<button
+		type="button"
 		:data-map-hotel-id="hotelId"
+		:aria-label="hotelName"
+		:aria-expanded="isOpen"
 		class="offre-map-marker"
 	>
 		<img
@@ -50,18 +54,18 @@ const showPriceSkeleton = computed(() => Boolean(!props.isOpen && props.isLoadin
 			class="offre-map-marker__icon"
 		>
 
-		<div
+		<span
 			v-if="hasPriceLabel"
 			class="offre-map-marker__label"
 		>
 			{{ priceLabel }}
-		</div>
+		</span>
 
 		<Skeleton
 			v-else-if="showPriceSkeleton"
 			class="offre-map-marker__skeleton"
 		/>
-	</div>
+	</button>
 </template>
 
 <style scoped src="./OffreMapMarker.scss" lang="scss"></style>

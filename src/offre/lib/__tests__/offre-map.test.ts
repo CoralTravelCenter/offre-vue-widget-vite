@@ -5,7 +5,9 @@ import {
   buildMapPointsLocationKey,
   buildMapSearchPoints,
   buildPointsByHotelId,
-  resolveMapHotelOfferRequestIds
+  getMapClusterPriceRange,
+  resolveMapHotelOfferRequestIds,
+  resolveMapPopupPosition
 } from "@/offre/lib/offre-map";
 
 describe("offre-map helpers", () => {
@@ -71,7 +73,7 @@ describe("offre-map helpers", () => {
     expect(buildHotelIdSet(points).has("10")).toBe(true);
   });
 
-  it("keeps the package offer as a fallback when a hotel-only offer is unavailable", () => {
+  it("excludes unavailable hotel-only prices from the cluster range", () => {
     const basePoints = buildBaseMapPoints([{
       hotel: {
         id: 10,
@@ -87,15 +89,33 @@ describe("offre-map helpers", () => {
 
     const points = buildMapSearchPoints({
       points: basePoints,
-      hotelOffersByHotelId: new Map(),
+      hotelOffersByHotelId: new Map([["10", null]]),
       loadingHotelIds: new Set(),
       mapOfferMode: "hotel",
       pricingMode: "default",
       hostname: "example.com"
     });
 
-    expect(points[0]?.currentPriceValue).toBe(120000);
+    expect(points[0]?.currentPriceValue).toBe(0);
+    expect(getMapClusterPriceRange(points.map(({ currentPriceValue }) => ({
+      properties: { currentPriceValue }
+    })))).toEqual({ min: "", max: "" });
     expect(points[0]?.isLoadingPrice).toBe(false);
+  });
+
+  it("keeps the popup inside the map at edges and corners", () => {
+    const viewport = { left: 0, top: 0, right: 1157, bottom: 520 };
+    const popup = { width: 380, height: 150 };
+    const positionAt = (left: number, top: number) => {
+      return resolveMapPopupPosition({ anchor: { left, top }, viewport, popup });
+    };
+
+    expect(positionAt(578, 260)).toBe("top");
+    expect(positionAt(578, 16)).toBe("bottom");
+    expect(positionAt(16, 260)).toBe("right");
+    expect(positionAt(1141, 260)).toBe("left");
+    expect(positionAt(16, 16)).toBe("right bottom");
+    expect(positionAt(1141, 504)).toBe("left top");
   });
 
   it("prioritizes the active hotel and limits initial sidebar hotel requests", () => {

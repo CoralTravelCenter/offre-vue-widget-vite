@@ -3,6 +3,7 @@ import type { OffreMapSearchPoint } from "@/offre/lib/offre-map";
 
 export function useOffreMapSelection(params: {
   map: MaybeRefOrGetter<any>;
+  desktop: MaybeRefOrGetter<boolean>;
   mapPointsByHotelId: MaybeRefOrGetter<Map<string, OffreMapSearchPoint>>;
   filteredMapPointsByHotelId: MaybeRefOrGetter<Map<string, OffreMapSearchPoint>>;
   filteredHotelIds: MaybeRefOrGetter<Set<string>>;
@@ -36,7 +37,7 @@ export function useOffreMapSelection(params: {
     }
   });
 
-  function focusPoint(hotelId: string) {
+  function focusPoint(hotelId: string, moveMap: boolean) {
     const point = filteredMapPointsByHotelId.value.get(hotelId)
       ?? mapPointsByHotelId.value.get(hotelId);
 
@@ -46,11 +47,14 @@ export function useOffreMapSelection(params: {
 
     activeHotelId.value = point.hotelId;
 
-    if (map.value) {
-      params.setLastAutoLocationKey(`focus:${hotelId}`);
+    if (moveMap && map.value) {
+      const desktop = toValue(params.desktop);
+      if (!desktop) {
+        params.setLastAutoLocationKey(`focus:${hotelId}`);
+      }
       map.value.setLocation({
         center: [point.longitude, point.latitude],
-        zoom: 12,
+        ...(desktop ? {} : { zoom: 12 }),
         duration: 500
       });
     }
@@ -73,8 +77,8 @@ export function useOffreMapSelection(params: {
     popupHotelId.value = hotelId;
   }
 
-  async function selectPoint(hotelId: string) {
-    const point = focusPoint(hotelId);
+  async function selectPoint(hotelId: string, moveMap = true) {
+    const point = focusPoint(hotelId, moveMap);
 
     if (!point) {
       return;
@@ -90,7 +94,7 @@ export function useOffreMapSelection(params: {
       return;
     }
 
-    void selectPoint(hotelId);
+    void selectPoint(hotelId, !toValue(params.desktop));
   }
 
   function closeOverlay() {
@@ -102,7 +106,6 @@ export function useOffreMapSelection(params: {
     activeHotelId,
     popupHotelId,
     activeMapPoint,
-    focusPoint,
     selectPoint,
     handleMarkerToggle,
     closeOverlay

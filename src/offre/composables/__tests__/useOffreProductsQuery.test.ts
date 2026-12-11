@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useOffreProductsQuery } from "@/offre/composables/useOffreProductsQuery";
 import { resolveProductsQueryMode } from "@/offre/composables/useOffreProductsQuery.helpers";
 import type { OffreHotelRuntimeEntry } from "@/offre/types";
-import type { OffreProductsBatchResult } from "@/offre/api";
+import type { B2CPriceSearchResult, OffreProductsBatchResult } from "@/offre/api";
 
 const mocks = vi.hoisted(() => {
   function manualRef<T>(initial: T) {
@@ -29,7 +29,7 @@ const mocks = vi.hoisted(() => {
     isError: manualRef(false),
     isFetching: manualRef(false),
     isRefetching: manualRef(false),
-    refetch: vi.fn(),
+    groupFirstTwoHotels: false,
     packagePriceSearchList: vi.fn(),
     hotelPriceSearchList: vi.fn()
   };
@@ -45,8 +45,7 @@ vi.mock("@tanstack/vue-query", () => ({
       isPending: mocks.isPending,
       isError: mocks.isError,
       isFetching: mocks.isFetching,
-      isRefetching: mocks.isRefetching,
-      refetch: mocks.refetch
+      isRefetching: mocks.isRefetching
     };
   }
 }));
@@ -65,12 +64,16 @@ vi.mock("@/offre/lib/search-criterias", () => ({
   buildOffreProductQueries: (params: { hotels: Array<{ id: string | number }> }) => {
     mocks.descriptorsArgs = params;
 
-    return params.hotels.map((hotel) => ({
+    const groups = mocks.groupFirstTwoHotels
+      ? [params.hotels.slice(0, 2), params.hotels.slice(2)]
+      : params.hotels.map((hotel) => [hotel]);
+
+    return groups.map((hotels) => ({
       onlyhotel: false,
-      hotels: [{
+      hotels: hotels.map((hotel) => ({
         hotelId: String(hotel.id),
-        arrivalLocation: { id: "arrival", type: 7 }
-      }],
+        arrivalLocation: { id: String(hotel.id), type: 7 }
+      })),
       searchCriterias: {
         datePickerMode: 0,
         roomCriterias: [{ passengers: [{ age: 20, passengerType: 0 }] }],
@@ -79,8 +82,8 @@ vi.mock("@/offre/lib/search-criterias", () => ({
         beginDates: ["2026-06-01", "2026-06-30"],
         nights: [{ value: 7 }],
         departureLocations: [{ id: "2671-5", type: 5, name: "Москва" }],
-        arrivalLocations: [{ id: "arrival", type: 7 }],
-        paging: { pageNumber: 1, pageSize: 1, sortType: 0 },
+        arrivalLocations: hotels.map((hotel) => ({ id: String(hotel.id), type: 7 })),
+        paging: { pageNumber: 1, pageSize: hotels.length, sortType: 0 },
         flightType: 2,
         additionalFilters: []
       }
@@ -111,7 +114,7 @@ function createQueryState() {
   ]);
 
   const currentPage = ref(1);
-  const pageSize = ref(2);
+  const pageSize = ref(mocks.groupFirstTwoHotels ? 3 : 2);
   const enabled = ref(true);
 
   const state = useOffreProductsQuery({
@@ -164,7 +167,7 @@ describe("useOffreProductsQuery", () => {
     mocks.isError.value = false;
     mocks.isFetching.value = false;
     mocks.isRefetching.value = false;
-    mocks.refetch.mockReset();
+    mocks.groupFirstTwoHotels = false;
     mocks.packagePriceSearchList.mockReset();
     mocks.hotelPriceSearchList.mockReset();
   });
@@ -240,6 +243,44 @@ describe("useOffreProductsQuery", () => {
 
     expect(state.requestState.value).toBe("error");
     expect(state.productsError.value).toBe(true);
+  });
+
+  it("retries missing hotels before another group's first request finishes", async () => {
+    mocks.groupFirstTwoHotels = true;
+    createQueryState();
+    const queryOptions = mocks.queryOptions as {
+      queryFn: (context: { signal: AbortSignal }) => Promise<OffreProductsBatchResult>;
+    };
+    let resolveSlowGroup!: (value: { result: B2CPriceSearchResult }) => void;
+    const slowGroup = new Promise<{ result: B2CPriceSearchResult }>((resolve) => {
+      resolveSlowGroup = resolve;
+    });
+    const requests: string[][] = [];
+    mocks.packagePriceSearchList.mockImplementation((criteria) => {
+      const hotelIds = criteria.arrivalLocations.map(({ id }: { id: string }) => id);
+      requests.push(hotelIds);
+      if (hotelIds[0] === "303") {
+        return slowGroup;
+      }
+      return Promise.resolve({
+        result: {
+          products: [{
+            hotel: { id: hotelIds[0] },
+            offers: [{ price: { amount: 500 } }]
+          }]
+        }
+      });
+    });
+
+    const request = queryOptions.queryFn({ signal: new AbortController().signal });
+    try {
+      await vi.waitFor(() => expect(requests).toEqual([["101", "202"], ["303"], ["202"]]));
+    } finally {
+      resolveSlowGroup({ result: { products: [] } });
+    }
+    const result = await request;
+    expect(result.payload.products.map((product) => product.hotel?.id)).toEqual(["101", "202"]);
+    expect(result.meta.queryCount).toBe(3);
   });
 
   it("passes the query signal to price search and propagates cancellation", async () => {

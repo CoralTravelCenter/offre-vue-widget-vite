@@ -50,6 +50,7 @@ const {
 	hotelCategoryName,
 	hotelName,
 	hotelOfferLoading,
+	hotelOfferUnavailable,
 	hotelStarCount,
 	hotelUsps,
 	imageUrl,
@@ -256,6 +257,7 @@ function getTermsSkeletonItemClass(width: string) {
 				v-model="selectedTourType"
 				:disabled="hotelOfferLoading"
 				:loading="hotelOfferLoading"
+				:unavailable="hotelOfferUnavailable"
 				:is-hotel-only="isHotelOnly"
 				:old-price-label="oldPriceLabel"
 				:current-price-label="currentPriceLabel"

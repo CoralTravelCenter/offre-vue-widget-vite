@@ -143,8 +143,17 @@ export function useOffreProductsCacheController(params: ProductsCacheContextPara
     });
 
     function registerProductsPersistenceSync() {
-      watch(() => toValue(querySources.productsListSource), (nextProducts) => {
-        productsCacheSource.value = mergeCachedProducts(productsCacheSource.value, nextProducts);
+      watch([
+        () => toValue(querySources.productsListSource),
+        () => toValue(querySources.productsDataUpdatedAtSource)
+      ], ([nextProducts, dataUpdatedAt]) => {
+        const hasSuccessfulResponse = dataUpdatedAt > 0
+          && toValue(querySources.requestStateSource) === "success"
+          && !toValue(querySources.productsErrorSource);
+        const refreshedHotelIds = hasSuccessfulResponse
+          ? new Set(toValue(querySources.queriedHotelIdsSource))
+          : undefined;
+        productsCacheSource.value = mergeCachedProducts(productsCacheSource.value, nextProducts, refreshedHotelIds);
       }, { immediate: true });
 
       watch([

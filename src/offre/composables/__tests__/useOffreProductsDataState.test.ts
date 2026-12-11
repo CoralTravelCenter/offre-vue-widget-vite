@@ -75,7 +75,6 @@ vi.mock("@/offre/composables/useOffreProductsQuery", () => ({
 
     return {
       productsQuery: {},
-      refetchProducts: vi.fn(),
       productsList: mocks.productsList,
       productReference: mocks.productReference,
       requestState: mocks.requestState,

@@ -2,7 +2,7 @@ import type { B2CHotelImage, B2COfferRoomPassenger } from "@/offre/api";
 import { useOffreRussianNumerals } from "@/offre/composables/useOffreRussianNumerals";
 
 const PRICE_SUFFIX_MAP = {
-  "per-person": "за 1 взрослого",
+  "per-person": "на человека",
   "per-night": "за ночь",
   default: "за 2 взрослых"
 } as const;
@@ -132,8 +132,8 @@ export function resolveOfferPartySuffix(
 ) {
   const normalizedPricingOption = normalizePricingOption(pricingOption);
 
-  if (normalizedPricingOption === "per-night") {
-    return PRICE_SUFFIX_MAP["per-night"];
+  if (normalizedPricingOption !== "default") {
+    return PRICE_SUFFIX_MAP[normalizedPricingOption];
   }
 
   return resolvePassengerPartyLabel(passengers);

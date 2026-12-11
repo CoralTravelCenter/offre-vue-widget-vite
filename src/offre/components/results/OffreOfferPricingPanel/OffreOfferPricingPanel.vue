@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 interface Props {
 	disabled?: boolean;
 	loading?: boolean;
+	unavailable?: boolean;
 	isHotelOnly?: boolean;
 	oldPriceLabel?: string;
 	currentPriceLabel?: string;
@@ -22,6 +23,7 @@ interface Props {
 withDefaults(defineProps<Props>(), {
 	disabled: false,
 	loading: false,
+	unavailable: false,
 	isHotelOnly: false,
 	oldPriceLabel: "",
 	currentPriceLabel: "",
@@ -69,7 +71,7 @@ const modelValue = defineModel<OffreTourType>({ required: true });
 
     <template v-else>
       <div class="offre-offer-pricing-panel__tour-info tour-info">
-        <div class="offre-offer-pricing-panel__pricing price-discount">
+        <div v-if="!unavailable" class="offre-offer-pricing-panel__pricing price-discount">
           <div class="offre-offer-pricing-panel__price price">
             <div class="offre-offer-pricing-panel__caption from-wording">
               цена от:

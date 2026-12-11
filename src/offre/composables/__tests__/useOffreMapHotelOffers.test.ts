@@ -1,20 +1,14 @@
-import { nextTick, ref } from "vue";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { B2COffer, B2CProduct } from "@/offre/api";
+// @vitest-environment jsdom
+
+import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
+import { createApp, effectScope, nextTick, ref } from "vue";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { B2COffer, B2CPriceSearchResult, B2CProduct } from "@/offre/api";
+import { useHotelOfferQuery } from "@/offre/composables/useHotelOfferQuery";
 import { useOffreMapHotelOffers } from "@/offre/composables/useOffreMapHotelOffers";
 import type { NormalizedOffreWidgetOptions } from "@/offre/lib/payload";
 
-const mocks = vi.hoisted(() => {
-  const fetchQuery = vi.fn();
-  const hotelPriceSearchList = vi.fn();
-  return { fetchQuery, hotelPriceSearchList };
-});
-
-vi.mock("@tanstack/vue-query", () => ({
-  useQueryClient: () => ({
-    fetchQuery: mocks.fetchQuery
-  })
-}));
+const mocks = vi.hoisted(() => ({ hotelPriceSearchList: vi.fn() }));
 
 vi.mock("@/offre/api", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/offre/api")>();
@@ -24,14 +18,6 @@ vi.mock("@/offre/api", async (importOriginal) => {
     hotelPriceSearchList: mocks.hotelPriceSearchList
   };
 });
-
-async function flushAsyncState() {
-  await nextTick();
-  await Promise.resolve();
-  await Promise.resolve();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  await nextTick();
-}
 
 function createSearchOptions(): NormalizedOffreWidgetOptions {
   return {
@@ -82,118 +68,239 @@ function createProduct(id: string): B2CProduct {
 }
 
 describe("useOffreMapHotelOffers", () => {
+  let queryClient: QueryClient;
+  let scope: ReturnType<typeof effectScope>;
+
   beforeEach(() => {
-    mocks.fetchQuery.mockReset();
+    queryClient = new QueryClient();
+    scope = effectScope();
     mocks.hotelPriceSearchList.mockReset();
   });
 
-  it("stays idle in package mode and clears hotel-specific state", async () => {
-    const products = ref([createProduct("101")]);
-    const searchOptions = ref(createSearchOptions());
+  afterEach(() => {
+    scope.stop();
+    queryClient.clear();
+    sessionStorage.clear();
+  });
 
-    const state = useOffreMapHotelOffers({
-      products,
+  function runInApp<T>(setup: () => T) {
+    const app = createApp({});
+    app.use(VueQueryPlugin, { queryClient });
+    return app.runWithContext(() => scope.run(setup)!);
+  }
+
+  function setup(params: Parameters<typeof useOffreMapHotelOffers>[0]) {
+    return runInApp(() => useOffreMapHotelOffers(params));
+  }
+
+  function setupMapAndList() {
+    const product = createProduct("101");
+    const searchOptions = createSearchOptions();
+    const listEnabled = ref(false);
+    const map = setup({
+      products: [product],
       searchOptions,
-      requestedHotelIds: ref([])
+      requestedHotelIds: ["101"]
+    });
+    const list = runInApp(() => useHotelOfferQuery({
+      hotelSource: product.hotel,
+      packageOfferSource: product.offers?.[0] ?? null,
+      searchOptionsSource: searchOptions,
+      enabledSource: listEnabled
+    }));
+    return { map, list, listEnabled };
+  }
+
+  it.each(["map", "list"] as const)("shares one request and a fresh cache entry when %s opens first", async (first) => {
+    let finishRequest!: (response: { result: B2CPriceSearchResult }) => void;
+    const pending = new Promise<{ result: B2CPriceSearchResult }>((resolve) => {
+      finishRequest = resolve;
+    });
+    mocks.hotelPriceSearchList.mockReturnValue(pending);
+    const { map, list, listEnabled } = setupMapAndList();
+
+    if (first === "map") {
+      map.mapOfferMode.value = "hotel";
+    } else {
+      listEnabled.value = true;
+    }
+    await vi.waitFor(() => expect(mocks.hotelPriceSearchList).toHaveBeenCalledTimes(1));
+
+    map.mapOfferMode.value = "hotel";
+    listEnabled.value = true;
+    await vi.waitFor(() => {
+      expect(map.loadingHotelIds.value.has("101")).toBe(true);
+      expect(list.hotelOfferQuery.isFetching.value).toBe(true);
+    });
+    expect(mocks.hotelPriceSearchList).toHaveBeenCalledTimes(1);
+
+    finishRequest({ result: { topProducts: [{ offers: [createOffer()] }] } });
+    await vi.waitFor(() => {
+      expect(map.hotelOffersByHotelId.value.get("101")).toEqual(createOffer());
+      expect(list.hotelOffer.value).toEqual(createOffer());
+    });
+
+    map.mapOfferMode.value = "package";
+    listEnabled.value = false;
+    await nextTick();
+    expect(map.hotelOffersByHotelId.value.size).toBe(0);
+    expect(list.hotelOffer.value).toBeNull();
+
+    map.mapOfferMode.value = "hotel";
+    listEnabled.value = true;
+    await vi.waitFor(() => {
+      expect(map.hotelOffersByHotelId.value.get("101")).toEqual(createOffer());
+      expect(list.hotelOffer.value).toEqual(createOffer());
+    });
+    expect(mocks.hotelPriceSearchList).toHaveBeenCalledTimes(1);
+  });
+
+  it("restores a list offer from session storage with a new query client", async () => {
+    mocks.hotelPriceSearchList.mockResolvedValue({
+      result: { products: [{ offers: [createOffer()] }] }
+    });
+    const first = setupMapAndList();
+    first.listEnabled.value = true;
+    await vi.waitFor(() => {
+      expect(first.list.hotelOffer.value).toEqual(createOffer());
+      expect(Object.keys(sessionStorage)).toEqual([
+        expect.stringContaining("offre-widget:hotel-offer")
+      ]);
+    });
+
+    scope.stop();
+    queryClient.clear();
+    queryClient = new QueryClient();
+    scope = effectScope();
+    const restored = setupMapAndList();
+    restored.listEnabled.value = true;
+    await vi.waitFor(() => expect(restored.list.hotelOffer.value).toEqual(createOffer()));
+    expect(mocks.hotelPriceSearchList).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["map", "list"] as const)("aborts only after both views release the query, with %s closing first", async (first) => {
+    let requestSignal: AbortSignal | undefined;
+    mocks.hotelPriceSearchList.mockImplementation((_criteria, { signal }) => {
+      requestSignal = signal;
+      return new Promise((_resolve, reject) => {
+        signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+      });
+    });
+    const { map, list, listEnabled } = setupMapAndList();
+    listEnabled.value = true;
+    map.mapOfferMode.value = "hotel";
+    await vi.waitFor(() => {
+      expect(list.hotelOfferQuery.isFetching.value).toBe(true);
+      expect(map.loadingHotelIds.value.has("101")).toBe(true);
+    });
+    expect(mocks.hotelPriceSearchList).toHaveBeenCalledTimes(1);
+
+    if (first === "map") {
+      map.mapOfferMode.value = "package";
+    } else {
+      listEnabled.value = false;
+    }
+    await vi.waitFor(() => {
+      expect(list.hotelOfferQuery.isFetching.value).toBe(first === "map");
+      expect(map.loadingHotelIds.value.has("101")).toBe(first === "list");
+    });
+    expect(requestSignal?.aborted).toBe(false);
+
+    listEnabled.value = false;
+    map.mapOfferMode.value = "package";
+    await vi.waitFor(() => expect(requestSignal?.aborted).toBe(true));
+  });
+
+  it("stays idle in package mode even when hotel IDs are supplied", async () => {
+    const state = setup({
+      products: [createProduct("101")],
+      searchOptions: createSearchOptions(),
+      requestedHotelIds: ["101"]
     });
 
     await nextTick();
-
     expect(state.mapOfferMode.value).toBe("package");
     expect(state.hotelOffersByHotelId.value.size).toBe(0);
     expect(state.loadingHotelIds.value.size).toBe(0);
     expect(state.mapOfferLoading.value).toBe(false);
-    expect(mocks.fetchQuery).not.toHaveBeenCalled();
+    expect(mocks.hotelPriceSearchList).not.toHaveBeenCalled();
   });
 
-  it("loads hotel offers in hotel mode and stores only successful results", async () => {
-    const products = ref([createProduct("101"), createProduct("202")]);
-    const searchOptions = ref(createSearchOptions());
-
-    mocks.fetchQuery.mockImplementation(async ({ queryFn, queryKey }) => {
-      const key = String(queryKey[2] ?? "");
-
-      if (key.includes("loc-202")) {
+  it("reads top products and distinguishes an empty response from a failed request", async () => {
+    mocks.hotelPriceSearchList.mockImplementation(async ({ arrivalLocations }) => {
+      const hotelLocationId = arrivalLocations[0].id;
+      if (hotelLocationId === "loc-202") {
         throw new Error("network");
       }
-
-      return createOffer();
+      const topProducts = hotelLocationId === "loc-101" ? [{ offers: [createOffer()] }] : [];
+      return { result: { products: [], topProducts } };
     });
-
-    const state = useOffreMapHotelOffers({
-      products,
-      searchOptions,
-      requestedHotelIds: ref(["202", "101"])
-    });
-
-    state.mapOfferMode.value = "hotel";
-    await flushAsyncState();
-
-    expect(mocks.fetchQuery).toHaveBeenCalledTimes(2);
-    expect(String(mocks.fetchQuery.mock.calls[0]?.[0].queryKey[2])).toContain("loc-202");
-    expect(state.mapOfferLoading.value).toBe(false);
-    expect(state.loadingHotelIds.value.size).toBe(0);
-    expect(state.hotelOffersByHotelId.value.get("101")).toEqual(createOffer());
-    expect(state.hotelOffersByHotelId.value.has("202")).toBe(false);
-  });
-
-  it("marks entries without hotel search criterias as resolved null without fetching", async () => {
-    const products = ref<B2CProduct[]>([{
-      hotel: {
-        id: "101",
-        name: "Hotel 101"
-      },
-      offers: []
-    }]);
-    const searchOptions = ref(createSearchOptions());
-
-    const state = useOffreMapHotelOffers({
-      products,
-      searchOptions,
-      requestedHotelIds: ref(["101"])
+    const state = setup({
+      products: ["101", "202", "303"].map(createProduct),
+      searchOptions: createSearchOptions(),
+      requestedHotelIds: ["202", "101", "303"]
     });
 
     state.mapOfferMode.value = "hotel";
-    await flushAsyncState();
-
-    expect(mocks.fetchQuery).not.toHaveBeenCalled();
-    expect(state.mapOfferLoading.value).toBe(false);
-    expect(state.loadingHotelIds.value.size).toBe(0);
-    expect(state.hotelOffersByHotelId.value.get("101")).toBeNull();
+    await vi.waitFor(() => {
+      expect(state.hotelOffersByHotelId.value.get("101")).toEqual(createOffer());
+      expect(state.hotelOffersByHotelId.value.get("303")).toBeNull();
+      expect(state.hotelOffersByHotelId.value.has("202")).toBe(false);
+      expect(state.mapOfferLoading.value).toBe(false);
+    });
+    const requestedLocations = mocks.hotelPriceSearchList.mock.calls.map(([criteria]) => {
+      return criteria.arrivalLocations[0].id;
+    });
+    expect(requestedLocations.sort()).toEqual(["loc-101", "loc-202", "loc-303", "loc-303", "loc-303"]);
   });
 
-  it("aborts the active hotel request when requested hotels change", async () => {
-    const products = ref([createProduct("101")]);
-    const searchOptions = ref(createSearchOptions());
-    const requestedHotelIds = ref(["101"]);
-    let requestSignal: AbortSignal | undefined;
-
-    mocks.fetchQuery.mockImplementation(async ({ queryFn }) => queryFn());
-    mocks.hotelPriceSearchList.mockImplementation((_criterias, options) => {
-      requestSignal = options.signal;
-
-      return new Promise((_resolve, reject) => {
-        options.signal.addEventListener("abort", () => reject(options.signal.reason), { once: true });
-      });
-    });
-
-    const state = useOffreMapHotelOffers({
-      products,
-      searchOptions,
-      requestedHotelIds
+  it("resolves hotels without search criteria without sending a request", async () => {
+    const state = setup({
+      products: [{ hotel: { id: "101", name: "Hotel 101" }, offers: [] }],
+      searchOptions: createSearchOptions(),
+      requestedHotelIds: ["101"]
     });
 
     state.mapOfferMode.value = "hotel";
     await nextTick();
-    await Promise.resolve();
 
-    expect(requestSignal?.aborted).toBe(false);
-
-    requestedHotelIds.value = [];
-    await flushAsyncState();
-
-    expect(requestSignal?.aborted).toBe(true);
+    expect(mocks.hotelPriceSearchList).not.toHaveBeenCalled();
     expect(state.mapOfferLoading.value).toBe(false);
-    expect(state.loadingHotelIds.value.size).toBe(0);
+    expect(state.hotelOffersByHotelId.value.get("101")).toBeNull();
+  });
+
+  it("keeps overlapping requests and aborts only the unobserved hotels", async () => {
+    const requestedHotelIds = ref(["101", "202"]);
+    const requestSignals = new Map<string, AbortSignal>();
+    mocks.hotelPriceSearchList.mockImplementation(({ arrivalLocations }, { signal }) => {
+      requestSignals.set(arrivalLocations[0].id, signal);
+      return new Promise((_resolve, reject) => {
+        signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+      });
+    });
+    const state = setup({
+      products: ["101", "202", "303"].map(createProduct),
+      searchOptions: createSearchOptions(),
+      requestedHotelIds
+    });
+
+    state.mapOfferMode.value = "hotel";
+    await vi.waitFor(() => expect(mocks.hotelPriceSearchList).toHaveBeenCalledTimes(2));
+
+    requestedHotelIds.value = ["202", "303"];
+    await vi.waitFor(() => {
+      expect(mocks.hotelPriceSearchList).toHaveBeenCalledTimes(3);
+      expect(requestSignals.get("loc-101")?.aborted).toBe(true);
+      expect(requestSignals.get("loc-202")?.aborted).toBe(false);
+      expect(requestSignals.get("loc-303")?.aborted).toBe(false);
+      expect(state.loadingHotelIds.value).toEqual(new Set(["202", "303"]));
+    });
+
+    state.mapOfferMode.value = "package";
+    await vi.waitFor(() => {
+      expect(requestSignals.get("loc-202")?.aborted).toBe(true);
+      expect(requestSignals.get("loc-303")?.aborted).toBe(true);
+      expect(state.mapOfferLoading.value).toBe(false);
+    });
   });
 });

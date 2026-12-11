@@ -8,18 +8,18 @@
 	display: none;
 	width: 300px;
 	overflow: hidden;
-	padding: var(--offre-space-5) var(--offre-space-5) 0;
+	padding: var(--offre-space-5) var(--offre-space-5) var(--offre-space-2);
 	border: 1px solid var(--brand-border);
-	border-radius: 14px;
-	background: color-mix(in srgb, var(--brand-card) 95%, transparent);
+	border-radius: var(--brand-radius-panel);
+	background: var(--brand-card);
 	box-shadow: var(--brand-shadow-popover);
-	backdrop-filter: blur(10px);
 }
 
 .offre-map-sidebar__top {
 	display: grid;
 	gap: var(--offre-space-3);
-	margin-bottom: var(--offre-space-3);
+	padding-bottom: var(--offre-space-4);
+	border-bottom: 1px solid var(--brand-border-popover-row, var(--brand-border));
 }
 
 .offre-map-sidebar__header {
@@ -40,19 +40,18 @@
 
 .offre-map-sidebar__title {
 	font-size: 15px;
-	font-weight: 400;
-	line-height: 18px;
+	font-weight: 600;
+	line-height: var(--offre-leading-sm);
 	color: var(--brand-foreground);
 }
 
 .offre-map-sidebar__count {
 	padding: 1px var(--offre-space-2);
-	border: 1px solid var(--brand-border);
 	border-radius: var(--offre-radius-pill);
-	background: var(--brand-muted);
+	background: var(--brand-accent);
 	font-size: var(--offre-text-xs);
 	line-height: 18px;
-	color: #000;
+	color: var(--brand-muted-foreground);
 }
 
 .offre-map-sidebar__header-title-skeleton,
@@ -76,8 +75,8 @@
 
 .offre-map-sidebar__tabs-skeleton {
 	width: 100%;
-	height: 28px;
-	border-radius: 999px;
+	height: var(--brand-control-height-compact);
+	border-radius: var(--brand-radius-segment);
 }
 
 .offre-map-sidebar__search {
@@ -87,18 +86,18 @@
 .offre-map-sidebar__search-shell {
 	display: flex;
 	align-items: center;
-	height: 36px;
+	height: var(--brand-control-height-compact);
 	padding: 0 var(--offre-space-3);
-	border: 1px solid var(--brand-border);
-	border-radius: var(--offre-radius-sm);
-	background: var(--brand-map-search-surface, var(--brand-muted));
+	border: 1px solid var(--brand-control-border);
+	border-radius: var(--brand-radius-control);
+	background: var(--brand-card);
 	transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .offre-map-sidebar__search-skeleton {
 	width: 100%;
-	height: 36px;
-	border-radius: var(--offre-radius-sm);
+	height: var(--brand-control-height-compact);
+	border-radius: var(--brand-radius-control);
 }
 
 .offre-map-sidebar__search-shell:focus-within {
@@ -113,8 +112,8 @@
 	padding: 0;
 	border: 0;
 	background: transparent;
-	font-size: 13px;
-	line-height: 18px;
+	font-size: var(--brand-text-control-compact);
+	line-height: var(--brand-leading-control-compact);
 	color: var(--brand-foreground);
 	outline: none;
 	appearance: none;
@@ -134,34 +133,52 @@
 	flex-direction: column;
 	align-items: stretch;
 	width: 100%;
-	gap: var(--offre-space-2);
+	padding-block: var(--offre-space-1);
 }
 
 .offre-map-sidebar__skeleton-item,
 .offre-map-sidebar__item {
 	display: grid;
 	grid-template-columns: 56px minmax(0, 1fr);
-	gap: var(--offre-space-2);
+	gap: var(--offre-space-3);
 	width: 100%;
 	min-width: 0;
 	align-self: stretch;
-	padding: 6px;
-	border: 1px solid var(--brand-border);
-	border-radius: var(--offre-radius-md);
-	background: color-mix(in srgb, var(--brand-card) 90%, transparent);
+	padding: var(--offre-space-2) var(--offre-space-1);
+	border: 0;
+	border-bottom: 1px solid var(--brand-border-popover-row, var(--brand-border));
+	background: transparent;
+}
+
+.offre-map-sidebar__list-content > :last-child {
+	border-bottom: 0;
 }
 
 .offre-map-sidebar__item {
+	--button-hover-background: var(--brand-accent);
+	--button-hover-border: var(--brand-border-popover-row, var(--brand-border));
+	--button-hover-text: var(--brand-foreground);
+
 	height: fit-content;
-	align-items: stretch;
+	align-items: center;
 	text-align: left;
-	transition: border-color 0.15s ease, background-color 0.15s ease;
+	transition: background-color 0.15s ease;
 }
 
-.offre-map-sidebar__item:hover,
+.offre-map-sidebar__item:not(:has(.offre-map-sidebar__item-media)) {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.offre-map-sidebar__item:hover {
+	background: var(--brand-accent);
+}
+
 .offre-map-sidebar__item--active {
-	border-color: var(--brand-primary);
-	background: var(--brand-card);
+	background: var(--brand-selected-surface);
+}
+
+.offre-map-sidebar__item:focus-visible {
+	outline-offset: -2px;
 }
 
 .offre-map-sidebar__skeleton-media {
@@ -215,9 +232,9 @@
 }
 
 .offre-map-sidebar__item-media {
-	min-width: 50px;
+	aspect-ratio: 1;
 	overflow: hidden;
-	border-radius: 8px;
+	border-radius: min(12px, var(--brand-radius-media));
 }
 
 .offre-map-sidebar__item-image {
@@ -245,8 +262,8 @@
 }
 
 .offre-map-sidebar__item-location {
-	font-size: 11px;
-	line-height: 15px;
+	font-size: var(--offre-text-xs);
+	line-height: var(--offre-leading-xs);
 	color: var(--brand-muted-foreground);
 }
 

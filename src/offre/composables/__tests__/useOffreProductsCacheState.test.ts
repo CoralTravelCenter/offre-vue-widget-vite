@@ -110,6 +110,40 @@ describe("useOffreProductsCacheState", () => {
     expect(state.hasBootstrappedActiveRegion.value).toBe(true);
   });
 
+  it("removes offers absent from a successful refresh and preserves offers from other searches", async () => {
+    const hotels = [createHotel("101"), createHotel("202")];
+    const productsList = ref([createProduct("101", 500), createProduct("202", 700)]);
+    const requestState = ref<OffreRequestState>("success");
+    const queriedHotelIds = ref(["101", "202"]);
+    const productsDataUpdatedAt = ref(1);
+    const state = useOffreProductsCacheState({
+      activeRegionIdSource: "region-a",
+      matchedHotelsSource: hotels,
+      visibleMatchedHotelsSource: hotels,
+      isListPageModeSource: false,
+      productsListSource: productsList,
+      productReferenceSource: {},
+      requestStateSource: requestState,
+      productsErrorSource: false,
+      noMatchedProductsSource: false,
+      queriedHotelIdsSource: queriedHotelIds,
+      productsDataUpdatedAtSource: productsDataUpdatedAt,
+      productsFetchingSource: false
+    });
+
+    queriedHotelIds.value = ["101"];
+    productsList.value = [];
+    requestState.value = "partial";
+    productsDataUpdatedAt.value = 2;
+    await nextTick();
+    expect(state.regionProductsSource.value.map((product) => product.hotel?.id)).toEqual(["101", "202"]);
+
+    requestState.value = "success";
+    productsDataUpdatedAt.value = 3;
+    await nextTick();
+    expect(state.regionProductsSource.value.map((product) => product.hotel?.id)).toEqual(["202"]);
+  });
+
   it("keeps newly visible hotels fetchable until the expanded query returns data", async () => {
     const firstHotel = createHotel("101");
     const secondHotel = createHotel("202");

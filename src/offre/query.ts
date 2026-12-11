@@ -1,10 +1,12 @@
 import { experimental_createQueryPersister, type AsyncStorage } from "@tanstack/query-persist-client-core";
-import type { B2CPriceSearchCriterias } from "@/offre/api";
-import { classifyB2CApiFailure } from "@/offre/api";
+import type { B2CHotelSearchCriterias, B2CPriceSearchCriterias } from "@/offre/api";
+import { classifyB2CApiFailure, hotelPriceSearchList } from "@/offre/api";
 import { stableStringify } from "@/lib/stable-stringify";
+import { getPriceSearchProducts } from "@/offre/lib/products-batch";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
+const HOTEL_OFFER_MAX_ATTEMPTS = 3;
 const OFFRE_QUERY_PERSISTENCE_BUSTER = "offre-widget-v1";
 const RETRYABLE_BOOTSTRAP_STATUSES = new Set([408, 502, 503, 504]);
 
@@ -47,11 +49,12 @@ export const offreQueryKeys = {
   departures() {
     return ["offre", "departures"] as const;
   },
-  hotelOffer(searchCriterias: B2CPriceSearchCriterias) {
+  hotelOffer(searchCriterias: B2CPriceSearchCriterias | null) {
     return [
       "offre",
       "hotel-offer",
-      stableStringify(searchCriterias)
+      searchCriterias ? stableStringify(searchCriterias) : "idle",
+      HOTEL_OFFER_MAX_ATTEMPTS
     ] as const;
   },
   hotelsInfo(hotelIds: Array<number | string>) {
@@ -65,6 +68,32 @@ export const offreQueryKeys = {
     ] as const;
   }
 };
+
+export function createHotelOfferQueryOptions(criteria: B2CHotelSearchCriterias | null) {
+  return {
+    queryKey: offreQueryKeys.hotelOffer(criteria),
+    enabled: criteria !== null,
+    staleTime: offreQueryConfig.hotelOffer.staleTime,
+    gcTime: offreQueryConfig.hotelOffer.gcTime,
+    retry: false,
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      if (!criteria) {
+        return null;
+      }
+
+      for (let attempt = 0; attempt < HOTEL_OFFER_MAX_ATTEMPTS; attempt += 1) {
+        signal.throwIfAborted();
+        const response = await hotelPriceSearchList(criteria, { signal });
+        const offer = getPriceSearchProducts(response.result)[0]?.offers?.[0];
+        if (offer) {
+          return offer;
+        }
+      }
+
+      return null;
+    }
+  };
+}
 
 export function canUseSessionStorage() {
   try {

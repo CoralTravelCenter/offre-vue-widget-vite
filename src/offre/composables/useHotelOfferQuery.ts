@@ -1,11 +1,9 @@
 import { useQuery } from "@tanstack/vue-query";
 import { computed, toValue, type MaybeRefOrGetter } from "vue";
-import { hotelPriceSearchList } from "@/offre/api";
 import type { B2COffer, B2CProductHotel } from "@/offre/api";
 import { buildHotelOfferSearchCriterias } from "@/offre/lib/hotel-offer";
 import type { NormalizedOffreWidgetOptions } from "@/offre/lib/payload";
-import { getPriceSearchProducts } from "@/offre/lib/products-batch";
-import { offreQueryConfig, offreQueryKeys, offreQueryPersisters } from "@/offre/query";
+import { createHotelOfferQueryOptions, offreQueryPersisters } from "@/offre/query";
 
 export function useHotelOfferQuery(params: {
   hotelSource: MaybeRefOrGetter<B2CProductHotel | undefined>;
@@ -21,28 +19,13 @@ export function useHotelOfferQuery(params: {
     });
   });
 
-  const hotelOfferQuery = useQuery({
-    queryKey: computed(() => {
-      return searchCriterias.value
-        ? offreQueryKeys.hotelOffer(searchCriterias.value)
-        : ["offre", "hotel-offer", "idle"] as const;
-    }),
-    enabled: computed(() => {
-      return Boolean(toValue(params.enabledSource) && searchCriterias.value);
-    }),
-    staleTime: offreQueryConfig.hotelOffer.staleTime,
-    gcTime: offreQueryConfig.hotelOffer.gcTime,
-    retry: false,
-    persister: offreQueryPersisters.hotelOffer.persisterFn,
-    queryFn: async ({ signal }) => {
-      if (!searchCriterias.value) {
-        return null;
-      }
-
-      const response = await hotelPriceSearchList(searchCriterias.value, { signal });
-      return getPriceSearchProducts(response.result)[0]?.offers?.[0] ?? null;
-    }
-  });
+  const hotelOfferQuery = useQuery(computed(() => {
+    const criteria = toValue(params.enabledSource) ? searchCriterias.value : null;
+    return {
+      ...createHotelOfferQueryOptions(criteria),
+      persister: offreQueryPersisters.hotelOffer.persisterFn
+    };
+  }));
 
   return {
     searchCriterias,

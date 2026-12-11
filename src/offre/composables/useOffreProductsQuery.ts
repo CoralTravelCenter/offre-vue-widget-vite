@@ -15,12 +15,10 @@ import type {
 } from "@/offre/api";
 import type { NormalizedOffreWidgetOptions } from "@/offre/lib/payload";
 import { aggregateProductsBatch, getPriceSearchProducts } from "@/offre/lib/products-batch";
-import {
-  buildOffreProductQueries,
-} from "@/offre/lib/search-criterias";
+import { buildOffreProductQueries } from "@/offre/lib/search-criterias";
 import { createArrivalLocationKey } from "@/offre/lib/search-criterias-helpers";
 import { offreQueryConfig, offreQueryKeys, offreQueryPersisters } from "@/offre/query";
-import { runConcurrentSettledTasks } from "@/lib/concurrency";
+import { runConcurrentTasks } from "@/lib/concurrency";
 import {
   buildProductsQueryDescriptorsDebugPayload,
   buildProductsQueryTimingDebugPayload,
@@ -76,74 +74,72 @@ async function runOffreProductsBatchQuery(params: {
     };
   }
 
-  async function searchGroupPrices(descriptors: typeof params.productQueryDescriptors) {
-    const tasks = descriptors.map(({ onlyhotel, searchCriterias }) => {
-      return () => searchPrices(onlyhotel, searchCriterias);
-    });
-    const responses = await runConcurrentSettledTasks(tasks, PRODUCTS_QUERY_CONCURRENCY);
+  const debugRequests = shouldDebugOffreRequests();
+  const maxAttempts = params.options.sortBy === "price" ? MAX_PRICE_SEARCH_ATTEMPTS : 1;
+  const primaryStartedAt = getOffrePerformanceNow();
+  let primaryFinishedAt = primaryStartedAt;
 
-    for (const response of responses) {
-      if (response.status === "rejected" && isAbortError(response.reason)) {
-        throw response.reason;
+  async function searchGroupPrices(descriptor: (typeof params.productQueryDescriptors)[number]) {
+    const responses: Array<PromiseSettledResult<Awaited<ReturnType<typeof searchPrices>>>> = [];
+    let { hotels, searchCriterias } = descriptor;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      let response: Awaited<ReturnType<typeof searchPrices>>;
+      try {
+        response = await searchPrices(descriptor.onlyhotel, searchCriterias);
+      } catch (error) {
+        if (isAbortError(error)) {
+          throw error;
+        }
+        responses.push({ status: "rejected", reason: error });
+        break;
+      } finally {
+        if (attempt === 0) {
+          primaryFinishedAt = getOffrePerformanceNow();
+        }
       }
+
+      responses.push({ status: "fulfilled", value: response });
+      if (attempt + 1 === maxAttempts) {
+        break;
+      }
+
+      const products = getPriceSearchProducts(response.result);
+      if (attempt === 0 && products.length === 0) {
+        break;
+      }
+
+      const returnedHotelIds = new Set(products.map((product) => {
+        return String(product.hotel?.id ?? "").trim();
+      }));
+      hotels = hotels.filter(({ hotelId }) => !returnedHotelIds.has(hotelId));
+      if (hotels.length === 0) {
+        break;
+      }
+
+      const missingLocations = new Set(hotels.map(({ arrivalLocation }) => {
+        return createArrivalLocationKey(arrivalLocation);
+      }));
+      searchCriterias = {
+        ...searchCriterias,
+        arrivalLocations: searchCriterias.arrivalLocations.filter((location) => {
+          return missingLocations.has(createArrivalLocationKey(location));
+        }),
+        paging: { ...searchCriterias.paging, pageSize: hotels.length }
+      };
     }
 
     return responses;
   }
 
-  const debugRequests = shouldDebugOffreRequests();
-  const maxAttempts = params.options.sortBy === "price" ? MAX_PRICE_SEARCH_ATTEMPTS : 1;
-  let descriptors = params.productQueryDescriptors;
-  const primaryStartedAt = getOffrePerformanceNow();
-  let attemptResponses = await searchGroupPrices(descriptors);
-  const primaryFinishedAt = getOffrePerformanceNow();
-  const responses = [...attemptResponses];
-
-  for (let attempt = 1; attempt < maxAttempts; attempt += 1) {
-    const remainingDescriptors: typeof descriptors = [];
-    for (const [index, response] of attemptResponses.entries()) {
-      if (response.status !== "fulfilled") {
-        continue;
-      }
-
-      const products = getPriceSearchProducts(response.value.result);
-      if (attempt === 1 && products.length === 0) {
-        continue;
-      }
-
-      const { hotels, onlyhotel, searchCriterias } = descriptors[index];
-      const returnedHotelIds = new Set(products.map((product) => {
-        return String(product.hotel?.id ?? "").trim();
-      }));
-      const missingHotels = hotels.filter(({ hotelId }) => !returnedHotelIds.has(hotelId));
-      if (missingHotels.length === 0) {
-        continue;
-      }
-
-      const missingLocations = new Set(missingHotels.map(({ arrivalLocation }) => {
-        return createArrivalLocationKey(arrivalLocation);
-      }));
-      remainingDescriptors.push({
-        hotels: missingHotels,
-        onlyhotel,
-        searchCriterias: {
-          ...searchCriterias,
-          arrivalLocations: searchCriterias.arrivalLocations.filter((location) => {
-            return missingLocations.has(createArrivalLocationKey(location));
-          }),
-          paging: { ...searchCriterias.paging, pageSize: missingHotels.length }
-        }
-      });
-    }
-
-    if (remainingDescriptors.length === 0) {
-      break;
-    }
-
-    descriptors = remainingDescriptors;
-    attemptResponses = await searchGroupPrices(descriptors);
-    responses.push(...attemptResponses);
-  }
+  const responsesByGroup = await runConcurrentTasks(
+    params.productQueryDescriptors.map((descriptor) => () => searchGroupPrices(descriptor)),
+    PRODUCTS_QUERY_CONCURRENCY
+  );
+  // Keep the merge order stable even when groups complete in a different order.
+  const responses = Array.from({ length: maxAttempts }, (_, attempt) => {
+    return responsesByGroup.flatMap((group) => group[attempt] ? [group[attempt]] : []);
+  }).flat();
 
   const batchResult = aggregateProductsBatch({
     responses,
@@ -190,9 +186,6 @@ export function useOffreProductsQuery(params: {
   hotelOrderByIdSource: MaybeRefOrGetter<Map<string, number>>;
   enabledSource?: MaybeRefOrGetter<boolean>;
 }) {
-  const queriedHotelIds = computed(() => {
-    return toValue(params.queryModeSource).effectiveHotels.map((hotel) => String(hotel.id));
-  });
   const productsList = computed(() => productsQuery.data.value?.payload.products ?? []);
   const productReference = computed(() => productsQuery.data.value?.payload.reference ?? {});
   const productsCount = computed(() => productsList.value.length);
@@ -233,6 +226,9 @@ export function useOffreProductsQuery(params: {
       options: toValue(params.optionsSource)
     });
   });
+  const queriedHotelIds = computed(() => {
+    return productQueryDescriptors.value.flatMap(({ hotels }) => hotels.map(({ hotelId }) => hotelId));
+  });
   const productQueryKey = computed(() => {
     const key = offreQueryKeys.productsBatch(
       productQueryDescriptors.value.map((descriptor) => descriptor.searchCriterias)
@@ -266,7 +262,6 @@ export function useOffreProductsQuery(params: {
 
   return {
     productsQuery,
-    refetchProducts: () => productsQuery.refetch(),
     queriedHotelIds,
     productsList,
     productReference,

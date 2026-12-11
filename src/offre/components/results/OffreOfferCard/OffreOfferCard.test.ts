@@ -15,7 +15,7 @@ const hotelOfferMocks = vi.hoisted(() => {
 
   return {
     hotelOffer: manualRef(null),
-    isPending: manualRef(false)
+    isLoading: manualRef(false)
   };
 });
 
@@ -23,7 +23,7 @@ vi.mock("@/offre/composables/useHotelOfferQuery", () => ({
   useHotelOfferQuery: () => ({
     hotelOffer: hotelOfferMocks.hotelOffer,
     hotelOfferQuery: {
-      isPending: hotelOfferMocks.isPending
+      isLoading: hotelOfferMocks.isLoading
     }
   })
 }));

@@ -42,9 +42,10 @@ export function filterProductsByHotelIds(products: B2CProduct[], hotelIds: Set<s
 
 export function mergeCachedProducts(
   cachedProducts: B2CProduct[],
-  nextProducts: B2CProduct[]
+  nextProducts: B2CProduct[],
+  refreshedHotelIds: ReadonlySet<string> = new Set()
 ) {
-  if (nextProducts.length === 0) {
+  if (nextProducts.length === 0 && refreshedHotelIds.size === 0) {
     return cachedProducts;
   }
 
@@ -58,8 +59,12 @@ export function mergeCachedProducts(
 
   for (const cachedProduct of cachedProducts) {
     const hotelId = String(cachedProduct.hotel?.id ?? "");
-    mergedProducts.push(nextProductByHotelId.get(hotelId) ?? cachedProduct);
-    nextProductByHotelId.delete(hotelId);
+    const nextProduct = nextProductByHotelId.get(hotelId);
+    if (nextProduct) {
+      mergedProducts.push(nextProduct);
+    } else if (!refreshedHotelIds.has(hotelId)) {
+      mergedProducts.push(cachedProduct);
+    }
   }
 
   for (const nextProduct of nextProducts) {

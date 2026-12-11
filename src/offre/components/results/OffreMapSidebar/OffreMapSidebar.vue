@@ -178,6 +178,12 @@ function getSidebarItemClass(hotelId: string) {
 						>
 							{{ point.currentPriceLabel }}
 						</div>
+						<div
+							v-else-if="point.hasNoHotelOffer"
+							class="offre-map-sidebar__item-location"
+						>
+							Нет предложений
+						</div>
 					</div>
 				</button>
 

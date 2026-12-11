@@ -40,6 +40,54 @@ export function getMapClusterPriceRange(features: Array<{ properties?: { current
   };
 }
 
+export function resolveMapPopupOffset(position: string) {
+  // The marker icon extends upward from its coordinates.
+  return position.endsWith("top") ? 29 : 7;
+}
+
+export function resolveMapPopupPosition({
+  anchor, viewport, popup
+}: {
+  anchor: Pick<DOMRect, "left" | "top">;
+  viewport: Pick<DOMRect, "left" | "top" | "right" | "bottom">;
+  popup: Pick<DOMRect, "width" | "height">;
+}) {
+  const { left: x, top: y } = anchor;
+  const { width, height } = popup;
+  const topGap = resolveMapPopupOffset("top") + 8;
+  const otherGap = resolveMapPopupOffset("bottom") + 8;
+  // The Yandex theme places the arrow near the corner in diagonal positions.
+  const cornerInset = 20;
+  const candidates = [
+    ["top", x - width / 2, y - topGap - height],
+    ["bottom", x - width / 2, y + otherGap],
+    ["left", x - otherGap - width, y - height / 2],
+    ["right", x + otherGap, y - height / 2],
+    ["left top", x - width + cornerInset, y - topGap - height],
+    ["right top", x - cornerInset, y - topGap - height],
+    ["left bottom", x - width + cornerInset, y + otherGap],
+    ["right bottom", x - cornerInset, y + otherGap]
+  ] as const;
+
+  let position: (typeof candidates)[number][0] = "top";
+  let minOverflow = Infinity;
+  for (const [candidate, left, top] of candidates) {
+    const overflow = Math.max(0, viewport.left - left)
+      + Math.max(0, viewport.top - top)
+      + Math.max(0, left + width - viewport.right)
+      + Math.max(0, top + height - viewport.bottom);
+    if (overflow === 0) {
+      return candidate;
+    }
+    if (overflow < minOverflow) {
+      position = candidate;
+      minOverflow = overflow;
+    }
+  }
+
+  return position;
+}
+
 export function normalizeMapSearchValue(value: string | null | undefined) {
   const source = String(value ?? "");
 
@@ -88,6 +136,7 @@ export interface OffreMapBasePoint {
 export interface OffreMapDisplayPoint extends OffreMapBasePoint {
   effectiveOffer: B2COffer | null;
   isLoadingPrice: boolean;
+  hasNoHotelOffer: boolean;
   currentPriceValue: number;
   currentPriceLabel: string;
   priceSuffix: string;
@@ -142,10 +191,10 @@ export function buildMapSearchPoints(params: {
   hostname: string;
 }) {
   return params.points.map<OffreMapSearchPoint>((point) => {
-    const isLoadingPrice = params.mapOfferMode === "hotel" && params.loadingHotelIds.has(point.hotelId);
-    const effectiveOffer = params.mapOfferMode === "hotel"
-      ? (isLoadingPrice ? null : params.hotelOffersByHotelId.get(point.hotelId) ?? point.packageOffer)
-      : point.packageOffer;
+    const hotelMode = params.mapOfferMode === "hotel";
+    const hotelOffer = params.hotelOffersByHotelId.get(point.hotelId);
+    const isLoadingPrice = hotelMode && params.loadingHotelIds.has(point.hotelId);
+    const effectiveOffer = hotelMode ? hotelOffer ?? null : point.packageOffer;
     const passengersCount = getOfferPassengersCount(effectiveOffer);
     const stayNights = Number(effectiveOffer?.stayNights) || 0;
     const currentPriceValue = resolveOfferPriceValue(
@@ -159,6 +208,7 @@ export function buildMapSearchPoints(params: {
       ...point,
       effectiveOffer,
       isLoadingPrice,
+      hasNoHotelOffer: hotelMode && hotelOffer === null,
       currentPriceValue,
       currentPriceLabel: formatCurrencySafe(currentPriceValue),
       priceSuffix: resolveOfferPartySuffix(params.pricingMode, effectiveOffer?.rooms?.[0]?.passengers),

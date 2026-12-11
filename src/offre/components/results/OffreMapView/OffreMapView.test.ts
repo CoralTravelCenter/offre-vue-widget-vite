@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const initYmapsMock = vi.hoisted(() => vi.fn(async () => undefined));
 
 vi.mock("@vueuse/core", () => ({
-	useMediaQuery: vi.fn(() => ({ value: false }))
+	useMediaQuery: vi.fn(() => ({ value: false })),
+	useResizeObserver: vi.fn()
 }));
 
 vi.mock("@/offre/composables/useOffreMapHotelOffers", () => ({
@@ -41,8 +42,7 @@ vi.mock("@/offre/composables/useOffreMapViewState", () => ({
 		hasBaseMapPoints: { value: true }
 	}),
 	useOffreMapOverlayState: () => ({
-		activeMapOverlayModel: { value: null },
-		overlayBounds: { value: null }
+		activeMapOverlayModel: { value: null }
 	})
 }));
 
@@ -55,7 +55,8 @@ vi.mock("vue-yandex-maps", () => ({
 	YandexMapDefaultFeaturesLayer: { name: "YandexMapDefaultFeaturesLayerStub", template: "<div></div>" },
 	YandexMapDefaultSchemeLayer: { name: "YandexMapDefaultSchemeLayerStub", template: "<div></div>" },
 	YandexMapMarker: { name: "YandexMapMarkerStub", template: "<div><slot /></div>" },
-	YandexMapOverlay: { name: "YandexMapOverlayStub", template: "<div><slot /></div>" },
+	YandexMapListener: { name: "YandexMapListenerStub", template: "<div />" },
+	YandexMapPopupMarker: { name: "YandexMapPopupMarkerStub", template: "<div><slot /></div>" },
 	YandexMapZoomControl: { name: "YandexMapZoomControlStub", template: "<div></div>" }
 }));
 

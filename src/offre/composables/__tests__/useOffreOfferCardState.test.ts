@@ -21,7 +21,7 @@ const hotelOfferMocks = vi.hoisted(() => {
 
   return {
     hotelOffer: manualRef<B2COffer | null>(null),
-    isPending: manualRef(false)
+    isLoading: manualRef(false)
   };
 });
 
@@ -29,7 +29,7 @@ vi.mock("@/offre/composables/useHotelOfferQuery", () => ({
   useHotelOfferQuery: () => ({
     hotelOffer: hotelOfferMocks.hotelOffer,
     hotelOfferQuery: {
-      isPending: hotelOfferMocks.isPending
+      isLoading: hotelOfferMocks.isLoading
     }
   })
 }));
@@ -92,7 +92,7 @@ function createState(tourType = ref<OffreTourType>("package")) {
 describe("useOffreOfferCardState", () => {
   it("uses package offer by default and exposes labels", () => {
     hotelOfferMocks.hotelOffer.value = null;
-    hotelOfferMocks.isPending.value = false;
+    hotelOfferMocks.isLoading.value = false;
 
     const state = createState();
 
@@ -111,7 +111,7 @@ describe("useOffreOfferCardState", () => {
       rooms: [{ passengers: [{ passengerType: 0, age: 20 }] }]
     };
     hotelOfferMocks.hotelOffer.value = hotelOffer;
-    hotelOfferMocks.isPending.value = true;
+    hotelOfferMocks.isLoading.value = true;
 
     const state = createState(tourType);
 

@@ -70,7 +70,6 @@ export function useOffreWidgetListState(params: {
     viewMode,
     currentPage,
     totalProducts,
-    totalPages,
     canLoadMore,
     paginatedProducts,
     tourTypeByHotelId,

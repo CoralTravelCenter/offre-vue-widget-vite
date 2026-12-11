@@ -28,8 +28,6 @@ interface OffreMapOverlayStateParams {
   selectedDepartureNameSource: MaybeRefOrGetter<string>;
 }
 
-type OffreMapViewStateParams = OffreMapPointsStateParams & OffreMapOverlayStateParams;
-
 export function useOffreMapPointsState(params: OffreMapPointsStateParams) {
   const baseMapPoints = computed(() => {
     return buildBaseMapPoints(toValue(params.visibleProductsSource));
@@ -127,33 +125,9 @@ export function useOffreMapOverlayState(params: OffreMapOverlayStateParams) {
     };
   });
 
-  const overlayBounds = computed<[[number, number], [number, number]] | null>(() => {
-    const activeMapPoint = toValue(params.activeMapPointSource);
-
-    if (!activeMapPoint) {
-      return null;
-    }
-
-    const longitudeDelta = 0.0001;
-    const latitudeDelta = 0.0001;
-
-    return [
-      [activeMapPoint.longitude - longitudeDelta, activeMapPoint.latitude + latitudeDelta],
-      [activeMapPoint.longitude + longitudeDelta, activeMapPoint.latitude - latitudeDelta]
-    ];
-  });
-
   return {
     activeMapPointHotelStarCount,
     activeMapPointStarItems,
-    activeMapOverlayModel,
-    overlayBounds
-  };
-}
-
-export function useOffreMapViewState(params: OffreMapViewStateParams) {
-  return {
-    ...useOffreMapPointsState(params),
-    ...useOffreMapOverlayState(params)
+    activeMapOverlayModel
   };
 }

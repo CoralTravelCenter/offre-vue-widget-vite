@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import {useMediaQuery} from "@vueuse/core";
-import {computed, onMounted, reactive, ref, shallowRef, watch} from "vue";
+import {useMediaQuery, useResizeObserver} from "@vueuse/core";
+import {computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, useTemplateRef, watch} from "vue";
 import type {B2CPriceSearchReference, B2CProduct} from "@/offre/api";
 import OffreMapClusterBadge from "@/offre/components/results/OffreMapClusterBadge/OffreMapClusterBadge.vue";
 import OffreMapMarker from "@/offre/components/results/OffreMapMarker/OffreMapMarker.vue";
@@ -17,7 +17,9 @@ import type {NormalizedOffreWidgetOptions} from "@/offre/lib/payload";
 import {
 	getMapClusterPriceRange,
 	normalizeMapCoordinate,
-	resolveMapHotelOfferRequestIds
+	resolveMapHotelOfferRequestIds,
+	resolveMapPopupOffset,
+	resolveMapPopupPosition
 } from "@/offre/lib/offre-map";
 import {
 	createYmapsOptions,
@@ -27,8 +29,9 @@ import {
 	YandexMapControls,
 	YandexMapDefaultFeaturesLayer,
 	YandexMapDefaultSchemeLayer,
+	YandexMapListener,
 	YandexMapMarker,
-	YandexMapOverlay,
+	YandexMapPopupMarker,
 	YandexMapZoomControl
 } from "vue-yandex-maps";
 
@@ -83,6 +86,10 @@ const props = defineProps<{
 const mapInitError = ref(false);
 const ymapsInitialized = ref(false);
 const map = shallowRef();
+const mapCanvas = useTemplateRef<HTMLElement>("mapCanvas");
+const popupContent = useTemplateRef<HTMLElement>("popupContent");
+const popupPosition = ref<ReturnType<typeof resolveMapPopupPosition>>("top");
+let popupPositionFrame: number | undefined;
 const clusterer = shallowRef();
 const hotelSearchQuery = ref("");
 const requestedHotelIds = shallowRef<string[]>([]);
@@ -131,6 +138,7 @@ const {
 	selectPoint
 } = useOffreMapSelection({
 	map,
+	desktop: () => !showBottomMapOverlay.value,
 	mapPointsByHotelId: visibleMapPointsByHotelId,
 	filteredMapPointsByHotelId: searchFilteredMapPointsByHotelId,
 	filteredHotelIds: searchFilteredHotelIds,
@@ -139,14 +147,64 @@ const {
 	}
 });
 
-const {
-	activeMapOverlayModel,
-	overlayBounds
-} = useOffreMapOverlayState({
+const {activeMapOverlayModel} = useOffreMapOverlayState({
 	activeMapPointSource: activeMapPoint,
 	productReferenceSource: () => props.productReference,
 	selectedDepartureNameSource: () => props.selectedDepartureName
 });
+
+function updatePopupPosition() {
+	if (popupPositionFrame !== undefined || !popupContent.value) {
+		return;
+	}
+
+	popupPositionFrame = requestAnimationFrame(() => {
+		popupPositionFrame = undefined;
+		const marker = popupContent.value?.closest(".ymaps3--popup-marker");
+		const popup = popupContent.value?.closest<HTMLElement>(".ymaps3--popup-marker_container");
+		if (!mapCanvas.value || !marker || !popup) {
+			return;
+		}
+
+		const viewport = mapCanvas.value.getBoundingClientRect();
+		const popupRect = popup.getBoundingClientRect();
+		const position = resolveMapPopupPosition({
+			anchor: marker.getBoundingClientRect(),
+			viewport,
+			popup: popupRect
+		});
+		if (position !== popupPosition.value) {
+			popupPosition.value = position;
+			updatePopupPosition();
+			return;
+		}
+
+		// In diagonal positions the arrow is a separate element anchored to the marker.
+		if (!position.includes(" ")) {
+			popup.style.removeProperty("translate");
+			return;
+		}
+
+		const currentShift = Number.parseFloat(popup.style.translate) || 0;
+		const left = popupRect.left - currentShift;
+		const shift = Math.max(0, viewport.left + 1 - left)
+			- Math.max(0, left + popupRect.width - viewport.right + 1);
+		if (Math.abs(shift - currentShift) >= 0.1) {
+			popup.style.translate = `${shift}px`;
+		}
+	});
+}
+
+watch(() => activeMapPoint.value?.hotelId, () => {
+	popupPosition.value = "top";
+}, {flush: "sync"});
+useResizeObserver([mapCanvas, popupContent], updatePopupPosition);
+onBeforeUnmount(() => {
+	if (popupPositionFrame !== undefined) {
+		cancelAnimationFrame(popupPositionFrame);
+	}
+});
+const popupMapListener = {onUpdate: updatePopupPosition};
 
 watch(
 	[searchFilteredMapPoints, activeHotelId, mapOfferMode],
@@ -220,6 +278,7 @@ onMounted(async () => {
 
 		<div
 			v-else
+			ref="mapCanvas"
 			class="offre-map-view__canvas"
 		>
 			<OffreMapSidebar
@@ -245,18 +304,25 @@ onMounted(async () => {
 					<YandexMapZoomControl/>
 				</YandexMapControls>
 
-				<YandexMapOverlay
-					v-if="activeMapOverlayModel && overlayBounds && !showBottomMapOverlay"
+				<YandexMapListener v-if="activeMapOverlayModel && !showBottomMapOverlay" :settings="popupMapListener"/>
+
+				<YandexMapPopupMarker
+					v-if="activeMapOverlayModel && !showBottomMapOverlay"
 					:key="`overlay-${activeMapOverlayModel.point.key}`"
-					:settings="{ bounds: overlayBounds }"
+					:settings="{
+						coordinates: [activeMapOverlayModel.point.longitude, activeMapOverlayModel.point.latitude],
+						position: popupPosition,
+						offset: resolveMapPopupOffset(popupPosition),
+						zIndex: 1101
+					}"
 				>
-					<OffreMapOverlayCard
-						class="offre-map-view__overlay-card"
-						:model="activeMapOverlayModel"
-						@click.stop
-						@close="closeOverlay"
-					/>
-				</YandexMapOverlay>
+					<div ref="popupContent" @click.stop>
+						<OffreMapOverlayCard
+							:model="activeMapOverlayModel"
+							@close="closeOverlay"
+						/>
+					</div>
+				</YandexMapPopupMarker>
 
 				<YandexMapClusterer
 					v-model="clusterer"
@@ -274,10 +340,12 @@ onMounted(async () => {
 					<YandexMapMarker
 						v-for="point in searchFilteredMapPoints"
 						:key="point.key"
-						:settings="{ coordinates: [point.longitude, point.latitude], zIndex: activeHotelId === point.hotelId ? 1100 : 1, properties: { currentPriceValue: point.currentPriceValue }, onClick: () => handleMarkerToggle(point.hotelId) }"
+						:settings="{ coordinates: [point.longitude, point.latitude], zIndex: activeHotelId === point.hotelId ? 1100 : 1, properties: { currentPriceValue: point.currentPriceValue } }"
 					>
 						<OffreMapMarker
 							:hotel-id="point.hotelId"
+							:hotel-name="point.hotelName"
+							@click.stop="handleMarkerToggle(point.hotelId)"
 							:price-label="point.currentPriceLabel"
 							:is-family-club="point.isFamilyClub"
 							:is-elite-hotel="point.isEliteHotel"

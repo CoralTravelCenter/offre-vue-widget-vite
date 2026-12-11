@@ -33,25 +33,33 @@
 	pointer-events: none;
 }
 
-:global(.offre-map-view__overlay-card) {
+.offre-map-view :deep(.offre-map-overlay-card) {
 	pointer-events: auto;
-}
-
-:global(.offre-map-overlay-card) {
 	box-shadow: none;
 }
 
-:global(.__ymap_overlay) {
-	width: 0 !important;
-	height: 0 !important;
-	overflow: visible;
-	pointer-events: none;
+.offre-map-view :deep(.ymaps3--popup-marker_container) {
+	padding: 0;
+	background: transparent;
 }
 
-:global(.__ymap_overlay .offre-map-overlay-card) {
-	width: fit-content !important;
-	transform: translate(var(--offre-space-2), calc(-100% - 30px));
-	pointer-events: auto;
+.offre-map-view :deep(.ymaps3--popup-marker_tail) {
+	width: var(--ymaps3-default-tail-width, 24px);
+	height: var(--ymaps3-default-tail-height, 8px);
+	pointer-events: none;
+
+	> svg {
+		display: none;
+	}
+
+	&::before {
+		position: absolute;
+		// Overlap the card by one pixel to avoid a seam at fractional zoom.
+		inset: 0 0 -1px;
+		background: var(--brand-card);
+		clip-path: polygon(50% 0, 100% 100%, 0 100%);
+		content: "";
+	}
 }
 
 @media (min-width: 1024px) {

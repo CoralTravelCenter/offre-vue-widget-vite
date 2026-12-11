@@ -1,34 +1,15 @@
 .offre-map-overlay-card {
-	position: relative;
-	display: grid;
-	padding: 6px;
-	border: 1px solid var(--offre-map-overlay-card-border, var(--brand-border));
-	border-radius: 12px;
-	background: var(--offre-map-overlay-card-surface, var(--brand-card));
-	box-shadow: var(--brand-shadow-popover);
-	pointer-events: auto;
-}
-
-.offre-map-overlay-card--default {
 	--offre-map-overlay-card-accent: var(--brand-primary);
 	--offre-map-overlay-card-accent-foreground: var(--brand-primary-foreground);
 	--offre-map-overlay-card-accent-shadow: color-mix(in srgb, var(--brand-primary) 22%, transparent);
-	--offre-map-overlay-card-surface: var(--brand-card);
-	--offre-map-overlay-card-border: var(--brand-border);
-	--offre-map-overlay-card-close-surface: var(--brand-card);
-}
 
-.offre-map-overlay-card--elite {
-	--offre-map-overlay-card-accent: var(--brand-elite-primary, var(--brand-primary));
-	--offre-map-overlay-card-accent-foreground: var(--brand-elite-primary-foreground, var(--brand-primary-foreground));
-	--offre-map-overlay-card-accent-shadow:
-		color-mix(in srgb, var(--brand-elite-primary, var(--brand-primary)) 18%, transparent);
-	--offre-map-overlay-card-surface:
-		color-mix(in srgb, var(--brand-card) 88%, var(--brand-selected-surface) 12%);
-	--offre-map-overlay-card-border:
-		color-mix(in srgb, var(--brand-border) 68%, var(--brand-elite-primary, var(--brand-primary)) 32%);
-	--offre-map-overlay-card-close-surface:
-		color-mix(in srgb, var(--brand-card) 82%, var(--brand-selected-surface) 18%);
+	position: relative;
+	display: grid;
+	padding: 6px;
+	border-radius: 12px;
+	background: var(--brand-card);
+	box-shadow: var(--brand-shadow-popover);
+	pointer-events: auto;
 }
 
 .offre-map-overlay-card--mobile {
@@ -37,8 +18,7 @@
 }
 
 .offre-map-overlay-card--desktop {
-	width: max-content;
-	max-width: calc(100vw - 32px);
+	width: min(356px, calc(100vw - 32px));
 }
 
 .offre-map-overlay-card__close {
@@ -53,7 +33,7 @@
 	padding: 0;
 	border: 1px solid var(--brand-control-border);
 	border-radius: 6px;
-	background: var(--offre-map-overlay-card-close-surface, var(--brand-card));
+	background: var(--brand-card);
 	font-size: 14px;
 	cursor: pointer;
 	color: var(--brand-foreground);
@@ -69,7 +49,7 @@
 }
 
 .offre-map-overlay-card__content--desktop {
-	grid-template-columns: 112px minmax(220px, 1fr);
+	grid-template-columns: 112px minmax(0, 1fr);
 }
 
 .offre-map-overlay-card__media {

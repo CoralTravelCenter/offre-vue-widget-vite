@@ -21,9 +21,6 @@ const emit = defineEmits<{
 function getRootClass(mobile: boolean) {
 	return [
 		"offre-map-overlay-card",
-		props.model.point.isEliteHotel
-			? "offre-map-overlay-card--elite"
-			: "offre-map-overlay-card--default",
 		mobile
 			? "offre-map-overlay-card--mobile"
 			: "offre-map-overlay-card--desktop"
@@ -163,7 +160,7 @@ function getStarClass(isFilled: boolean) {
 						:class="getActionClass(props.mobile)"
 						disabled
 					>
-						Недоступно
+						{{ model.point.hasNoHotelOffer ? "Нет предложений" : "Недоступно" }}
 					</Button>
 				</div>
 			</div>

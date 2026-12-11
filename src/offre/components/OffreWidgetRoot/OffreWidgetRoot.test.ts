@@ -214,7 +214,6 @@ vi.mock("@/offre/composables/useOffreRegionPagingState", () => ({
 vi.mock("@/offre/composables/useOffreProductsQuery", () => ({
   useOffreProductsQuery: () => ({
     productsQuery: {},
-    refetchProducts: vi.fn(),
     queriedHotelIds: mocks.queriedHotelIds,
     productsList: mocks.productsList,
     productReference: mocks.productReference,
@@ -249,7 +248,6 @@ vi.mock("@/offre/composables/useOffreWidgetListState", () => ({
     viewMode: mocks.manualRef("list"),
     currentPage: mocks.currentPage,
     totalProducts: mocks.totalProducts,
-    totalPages: mocks.manualRef(1),
     canLoadMore: mocks.canLoadMore,
     paginatedProducts: mocks.paginatedProducts,
     tourTypeByHotelId: mocks.tourTypeByHotelId,

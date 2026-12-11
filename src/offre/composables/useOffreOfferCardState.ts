@@ -22,6 +22,10 @@ export function useOffreOfferCardState(params: {
   const baseOffer = computed(() => product.value.offers?.[0] ?? null);
   const isHotelOnly = computed(() => Boolean(hotelRuntimeEntry.value?.onlyhotel));
 
+  const isHotelOfferSelected = computed(() => {
+    return params.selectedTourTypeRef.value === "hotel" && !isHotelOnly.value;
+  });
+
   const {
     hotelOffer,
     hotelOfferQuery
@@ -29,19 +33,13 @@ export function useOffreOfferCardState(params: {
     hotelSource: () => product.value.hotel,
     packageOfferSource: baseOffer,
     searchOptionsSource: params.searchOptionsSource,
-    enabledSource: computed(() => params.selectedTourTypeRef.value === "hotel" && !isHotelOnly.value)
+    enabledSource: isHotelOfferSelected
   });
 
-  const effectiveOffer = computed(() => {
-    if (params.selectedTourTypeRef.value === "hotel") {
-      return hotelOffer.value ?? baseOffer.value;
-    }
-
-    return baseOffer.value;
-  });
-
-  const hotelOfferLoading = computed(() => {
-    return params.selectedTourTypeRef.value === "hotel" && hotelOfferQuery.isPending.value;
+  const effectiveOffer = computed(() => isHotelOfferSelected.value ? hotelOffer.value : baseOffer.value);
+  const hotelOfferLoading = computed(() => isHotelOfferSelected.value && hotelOfferQuery.isLoading.value);
+  const hotelOfferUnavailable = computed(() => {
+    return isHotelOfferSelected.value && !hotelOfferLoading.value && !hotelOffer.value;
   });
 
   const card = useOffreOfferCard({
@@ -77,6 +75,7 @@ export function useOffreOfferCardState(params: {
     effectiveOffer,
     hotelOffer,
     hotelOfferLoading,
+    hotelOfferUnavailable,
     isHotelOnly,
     cashbackInfo,
     starItems,
