@@ -145,6 +145,7 @@ describe("useOffreProductsCacheState", () => {
   });
 
   it("keeps newly visible hotels fetchable until the expanded query returns data", async () => {
+    const resetSignalSource = ref(0);
     const firstHotel = createHotel("101");
     const secondHotel = createHotel("202");
     const visibleMatchedHotels = ref([firstHotel]);
@@ -154,6 +155,7 @@ describe("useOffreProductsCacheState", () => {
     const productsFetching = ref(true);
 
     const state = useOffreProductsCacheState({
+      resetSignalSource,
       activeRegionIdSource: ref("region-a"),
       matchedHotelsSource: ref([firstHotel, secondHotel]),
       visibleMatchedHotelsSource: visibleMatchedHotels,
@@ -186,6 +188,10 @@ describe("useOffreProductsCacheState", () => {
 
     expect(state.regionProductsSource.value).toHaveLength(2);
     expect(state.shouldFetchRegionProducts.value).toBe(false);
+
+    resetSignalSource.value++;
+    await nextTick();
+    expect(state.shouldFetchRegionProducts.value).toBe(true);
   });
 
   it("falls back to cached regional outcome when live request state is idle", async () => {
@@ -344,7 +350,7 @@ describe("useOffreProductsCacheState", () => {
     const productsList = ref<B2CProduct[]>([createProduct("101", 500)]);
     const requestState = ref<OffreRequestState>("partial");
     const queriedHotelIds = ref<string[]>(["101", "202"]);
-    const productsFetching = ref(false);
+    const productsFetching = ref(true);
 
     const state = useOffreProductsCacheState({
       activeRegionIdSource: activeRegionId,
@@ -361,6 +367,7 @@ describe("useOffreProductsCacheState", () => {
       isListPageModeSource: computed(() => true)
     });
 
+    productsFetching.value = false;
     await nextTick();
 
     expect(state.regionProductsSource.value).toHaveLength(1);

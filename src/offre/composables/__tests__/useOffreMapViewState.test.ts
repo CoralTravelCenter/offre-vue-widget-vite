@@ -32,7 +32,7 @@ function createState(overrides: {
   loadingHotelIds?: Set<string>;
   hotelOffers?: Map<string, B2COffer | null>;
   mapOfferMode?: "package" | "hotel";
-  pricingMode?: "per-person";
+  pricingMode?: "default" | "per-person" | "per-night";
 } = {}) {
   const points = useOffreMapPointsState({
     visibleProductsSource: ref(overrides.visibleProducts ?? []),
@@ -67,6 +67,30 @@ describe("useOffreMapViewState", () => {
     ]);
     expect(state.searchFilteredMapPoints.value.map((point) => point.hotelId)).toEqual(["20"]);
     expect(state.searchFilteredHotelIds.value.has("20")).toBe(true);
+  });
+
+  it("keeps filtered IDs stable while updating loading state and prices", () => {
+    const loading = ref(new Set(["20"]));
+    const offers = ref(new Map<string, B2COffer | null>());
+    const search = ref("альфа");
+    const state = useOffreMapPointsState({
+      visibleProductsSource: [createProduct(10, "Бета"), createProduct(20, "Альфа")],
+      loadingHotelIdsSource: loading,
+      hotelOffersByHotelIdSource: offers,
+      mapOfferModeSource: "hotel",
+      hostnameSource: "example.com",
+      hotelSearchQuerySource: search
+    });
+    const ids = state.searchFilteredHotelIds.value;
+    expect(state.searchFilteredMapPoints.value[0].isLoadingPrice).toBe(true);
+    loading.value.clear();
+    offers.value.set("20", { price: { amount: 75000 } });
+    expect(state.searchFilteredMapPoints.value[0]).toMatchObject({
+      hotelId: "20", isLoadingPrice: false, currentPriceValue: 75000
+    });
+    expect(state.searchFilteredHotelIds.value).toBe(ids);
+    search.value = "бета";
+    expect([...state.searchFilteredHotelIds.value]).toEqual(["10"]);
   });
 
   it("builds active overlay model with stars from reference", () => {
@@ -112,22 +136,32 @@ describe("useOffreMapViewState", () => {
     });
   });
 
-  it("shows the same per-person price and suffix in the list and on the map", () => {
+  it.each([
+    ["default", 120000, 150000],
+    ["per-person", 40000, 50000],
+    ["per-night", 20000, 25000]
+  ] as const)("uses the same %s pricing in the list and on the map", (pricingMode, current, old) => {
     const product = createProduct(10, "Альфа Отель");
     const offer = product.offers![0];
-    offer.rooms = [{ passengers: [
-      { passengerType: 0, age: 20 },
-      { passengerType: 0, age: 20 },
-      { passengerType: 1, age: 8 }
-    ] }];
-    const list = useOffreOfferPricing({ offer, pricingMode: "per-person" });
-    const map = createState({ visibleProducts: [product], pricingMode: "per-person" });
+    offer.price = { amount: 120000, oldAmount: 150000 };
+    offer.stayNights = 6;
+    offer.rooms = [
+      { passengers: [
+        { passengerType: 0, age: 20 },
+        { passengerType: 0, age: 20 },
+        { passengerType: 1, age: 8 }
+      ] },
+      { passengers: [{ passengerType: 0, age: 30 }] }
+    ];
+    const list = useOffreOfferPricing({ offer, pricingMode });
+    const map = createState({ visibleProducts: [product], pricingMode });
 
-    expect(list.currentPriceValue.value).toBe(40000);
-    expect(list.priceSuffix.value).toBe("на человека");
+    expect(list.currentPriceValue.value).toBe(current);
+    expect(list.oldPriceValue.value).toBe(old);
+    if (pricingMode === "per-person") expect(list.priceSuffix.value).toBe("на человека");
     expect(map.visibleMapPoints.value[0]).toMatchObject({
-      currentPriceValue: 40000,
-      priceSuffix: "на человека"
+      currentPriceValue: current,
+      priceSuffix: list.priceSuffix.value
     });
   });
 

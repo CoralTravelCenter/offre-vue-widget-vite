@@ -11,7 +11,6 @@ describe("useOffreLoadMoreState", () => {
     const productsFetching = ref(false);
     const productsError = ref(false);
     const productsPartial = ref(false);
-    const noMatchedProducts = ref(false);
 
     const state = useOffreLoadMoreState({
       currentPageRef: currentPage,
@@ -21,7 +20,6 @@ describe("useOffreLoadMoreState", () => {
       productsFetchingSource: productsFetching,
       productsErrorSource: productsError,
       productsPartialSource: productsPartial,
-      noMatchedProductsSource: noMatchedProducts,
       pageSize: 5
     });
 
@@ -33,6 +31,53 @@ describe("useOffreLoadMoreState", () => {
 
     expect(state.loadMoreButtonLabel.value).toBe("Загрузка...");
     expect(state.loadMoreSkeletonItems.value).toBe(5);
+  });
+
+  it("keeps new offers from a partial last page and shows loading while pending", async () => {
+    const page = ref(1);
+    const length = ref(5);
+    const fetching = ref(false);
+    const partial = ref(false);
+    const state = useOffreLoadMoreState({
+      currentPageRef: page,
+      canLoadMoreSource: () => page.value < 2,
+      totalProductsSource: 9,
+      paginatedProductsLengthSource: length,
+      productsFetchingSource: fetching,
+      productsErrorSource: false,
+      productsPartialSource: partial
+    });
+
+    state.handleLoadMore();
+    fetching.value = true;
+    await nextTick();
+    expect(state.loadMoreSkeletonItems.value).toBe(4);
+    partial.value = true;
+    fetching.value = false;
+    length.value = 7;
+    await nextTick();
+    expect(page.value).toBe(2);
+    expect(state.loadMoreIssueMessage.value).toBe("");
+    expect(state.loadMoreSkeletonItems.value).toBe(0);
+  });
+
+  it("does not roll back a different region when a pending search ends", async () => {
+    const page = ref(1);
+    const region = ref("a");
+    const fetching = ref(true);
+    const state = useOffreLoadMoreState({
+      currentPageRef: page, activeRegionIdSource: region, canLoadMoreSource: true,
+      totalProductsSource: 20, paginatedProductsLengthSource: 5,
+      productsFetchingSource: fetching, productsErrorSource: true
+    });
+    state.handleLoadMore();
+    await nextTick();
+    region.value = "b";
+    page.value = 3;
+    fetching.value = false;
+    await nextTick();
+    expect(page.value).toBe(3);
+    expect(state.loadMoreIssueMessage.value).toBe("");
   });
 
   it("rolls back the page and shows a warning when the next batch fails", async () => {
@@ -49,7 +94,6 @@ describe("useOffreLoadMoreState", () => {
       productsFetchingSource: productsFetching,
       productsErrorSource: productsError,
       productsPartialSource: productsPartial,
-      noMatchedProductsSource: computed(() => false),
       pageSize: 5
     });
 
@@ -79,7 +123,6 @@ describe("useOffreLoadMoreState", () => {
       productsFetchingSource: productsFetching,
       productsErrorSource: computed(() => false),
       productsPartialSource: productsPartial,
-      noMatchedProductsSource: computed(() => false),
       pageSize: 5
     });
 
@@ -108,7 +151,6 @@ describe("useOffreLoadMoreState", () => {
       productsFetchingSource: productsFetching,
       productsErrorSource: computed(() => false),
       productsPartialSource: computed(() => false),
-      noMatchedProductsSource: computed(() => false),
       backfillPendingSource: backfillPending,
       pageSize: 5
     });

@@ -1,5 +1,5 @@
-import { experimental_createQueryPersister, type AsyncStorage } from "@tanstack/query-persist-client-core";
-import type { B2CHotelSearchCriterias, B2CPriceSearchCriterias } from "@/offre/api";
+import { experimental_createQueryPersister, type AsyncStorage, type PersistedQuery } from "@tanstack/query-persist-client-core";
+import type { B2CHotelSearchCriterias, B2CPriceSearchCriterias, OffreProductsBatchResult } from "@/offre/api";
 import { classifyB2CApiFailure, hotelPriceSearchList } from "@/offre/api";
 import { stableStringify } from "@/lib/stable-stringify";
 import { getPriceSearchProducts } from "@/offre/lib/products-batch";
@@ -18,6 +18,7 @@ export function shouldRetryOffreBootstrapQuery(failureCount: number, error: unkn
   const failure = classifyB2CApiFailure(error);
 
   return failure.kind === "transport"
+    || failure.kind === "timeout"
     || (failure.kind === "http" && failure.status !== undefined
       && RETRYABLE_BOOTSTRAP_STATUSES.has(failure.status));
 }
@@ -103,7 +104,7 @@ export function canUseSessionStorage() {
   }
 }
 
-export function createSessionStorageAdapter(): AsyncStorage<string> | undefined {
+export function createSessionStorageAdapter(acceptKey: (key: string) => boolean = () => true): AsyncStorage<string> | undefined {
   if (!canUseSessionStorage()) {
     return undefined;
   }
@@ -120,7 +121,8 @@ export function createSessionStorageAdapter(): AsyncStorage<string> | undefined 
     },
     setItem(key, value) {
       try {
-        storage.setItem(key, value);
+        if (value) storage.setItem(key, value);
+        else storage.removeItem(key);
       } catch {
         // Ignore storage write errors.
       }
@@ -134,7 +136,7 @@ export function createSessionStorageAdapter(): AsyncStorage<string> | undefined 
     },
     entries() {
       try {
-        return Object.keys(storage).map((key) => {
+        return Object.keys(storage).filter(acceptKey).map((key) => {
           try {
             return [key, storage.getItem(key) ?? ""] as [string, string];
           } catch {
@@ -148,28 +150,52 @@ export function createSessionStorageAdapter(): AsyncStorage<string> | undefined 
   };
 }
 
-function createOffreQueryPersister(prefix: string, maxAge: number, refetchOnRestore = true) {
+function isCompleteBatch(query: PersistedQuery) {
+  const batch = query?.state?.data as OffreProductsBatchResult | undefined;
+  return query?.state?.status === "success" && batch?.meta?.requestState === "success";
+}
+
+const queryPrefixes = {
+  hotelsInfo: "offre-widget:hotels-info",
+  departures: "offre-widget:departures",
+  hotelOffer: "offre-widget:hotel-offer",
+  productsBatch: "offre-widget:products-batch"
+} as const;
+
+function createOffreQueryPersister(name: keyof typeof queryPrefixes, storage = createSessionStorageAdapter()) {
+  const products = name === "productsBatch";
   return experimental_createQueryPersister({
-    storage: createSessionStorageAdapter(),
+    storage,
     buster: OFFRE_QUERY_PERSISTENCE_BUSTER,
-    maxAge,
-    prefix: `offre-widget:${prefix}`,
-    refetchOnRestore
+    maxAge: offreQueryConfig[name].persistMaxAge,
+    prefix: queryPrefixes[name],
+    refetchOnRestore: !products,
+    // TanStack evaluates its filters before fetching. Check the actual result at serialization.
+    serialize: products ? query => {
+      return isCompleteBatch(query) ? JSON.stringify(query) : "";
+    } : undefined,
+    deserialize: products ? value => {
+      const query: PersistedQuery = JSON.parse(value);
+      if (!isCompleteBatch(query)) throw new Error("Incomplete price search cache entry");
+      return query;
+    } : undefined
   });
 }
 
 export const offreQueryPersisters = {
-  hotelsInfo: createOffreQueryPersister("hotels-info", offreQueryConfig.hotelsInfo.persistMaxAge),
-  departures: createOffreQueryPersister("departures", offreQueryConfig.departures.persistMaxAge),
-  hotelOffer: createOffreQueryPersister("hotel-offer", offreQueryConfig.hotelOffer.persistMaxAge),
-  productsBatch: createOffreQueryPersister("products-batch", offreQueryConfig.productsBatch.persistMaxAge, false)
+  hotelsInfo: createOffreQueryPersister("hotelsInfo"),
+  departures: createOffreQueryPersister("departures"),
+  hotelOffer: createOffreQueryPersister("hotelOffer"),
+  productsBatch: createOffreQueryPersister("productsBatch")
 } as const;
 
 export async function gcOffreQueryPersisters() {
-  await Promise.all([
-    offreQueryPersisters.hotelsInfo.persisterGc(),
-    offreQueryPersisters.departures.persisterGc(),
-    offreQueryPersisters.hotelOffer.persisterGc(),
-    offreQueryPersisters.productsBatch.persisterGc()
-  ]);
+  const names = Object.keys(queryPrefixes) as Array<keyof typeof queryPrefixes>;
+  const storage = createSessionStorageAdapter(key => names.some(name => key.startsWith(`${queryPrefixes[name]}-`)));
+  if (!storage?.entries) return;
+
+  // Share one snapshot per cleanup while TanStack applies each cache's validation and TTL.
+  const entries = storage.entries();
+  const snapshot = { ...storage, entries: () => entries };
+  await Promise.all(names.map(name => createOffreQueryPersister(name, snapshot).persisterGc()));
 }

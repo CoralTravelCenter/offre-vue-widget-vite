@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   classifyB2CApiFailure,
+  listDepartureLocations,
   listHotelsInfo,
   packagePriceSearchList
 } from "@/offre/api-client";
@@ -39,6 +40,20 @@ describe("B2C API client failures", () => {
       kind: "http",
       status: 503
     });
+  });
+
+  it.each([
+    ["departures", () => listDepartureLocations()],
+    ["hotels", () => listHotelsInfo([101])]
+  ] as const)("limits %s requests to ten seconds", async (_, start) => {
+    vi.useFakeTimers();
+    const fetchMock = createPendingFetch();
+    vi.stubGlobal("fetch", fetchMock);
+    const rejection = expect(start()).rejects.toMatchObject({ name: "TimeoutError" });
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(fetchMock.mock.calls[0][1]?.signal?.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await rejection;
   });
 
   it("aborts price search when its timeout expires", async () => {

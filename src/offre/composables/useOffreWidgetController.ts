@@ -163,7 +163,6 @@ export function useOffreWidgetController(params: OffreWidgetControllerParams) {
     resetSignalSource: currentProductsResetSignal
   });
   const {
-    noMatchedProducts,
     productsPartial,
     productsError,
     productsFetching,
@@ -207,6 +206,7 @@ export function useOffreWidgetController(params: OffreWidgetControllerParams) {
 
   const listState = useOffreWidgetListState({
     productsSource: visibleRegionProducts,
+    resetSignalSource: currentProductsResetSignal,
     storageKeySource: viewModePersistenceKey,
     totalItemsSource: computed(() => {
       return serverPageMode.value ? matchedHotelsDirectory.value.length : regionProductsSource.value.length;
@@ -233,7 +233,8 @@ export function useOffreWidgetController(params: OffreWidgetControllerParams) {
     productsFetchingSource: productsFetching,
     productsErrorSource: productsError,
     productsPartialSource: productsPartial,
-    noMatchedProductsSource: noMatchedProducts,
+    activeRegionIdSource: activeRegionId,
+    viewModeSource: viewMode,
     backfillPendingSource: backfillPending,
     resetSignalSource: currentProductsResetSignal,
     pageSize: PRODUCTS_PAGE_SIZE

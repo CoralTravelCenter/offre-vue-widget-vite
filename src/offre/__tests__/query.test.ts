@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   canUseSessionStorage,
   createSessionStorageAdapter,
+  gcOffreQueryPersisters,
   shouldRetryOffreBootstrapQuery
 } from "@/offre/query";
 
@@ -23,14 +24,38 @@ describe("offre query retry policy", () => {
     expect(shouldRetryOffreBootstrapQuery(0, { kind: "http", status })).toBe(false);
   });
 
-  it.each(["AbortError", "TimeoutError"])("does not retry %s", (name) => {
-    expect(shouldRetryOffreBootstrapQuery(0, { name })).toBe(false);
+  it("retries a timeout once and never retries a cancellation", () => {
+    expect(shouldRetryOffreBootstrapQuery(0, { name: "TimeoutError" })).toBe(true);
+    expect(shouldRetryOffreBootstrapQuery(1, { name: "TimeoutError" })).toBe(false);
+    expect(shouldRetryOffreBootstrapQuery(0, { name: "AbortError" })).toBe(false);
   });
 });
 
 describe("offre query persistence storage", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("reads only widget queries once and applies the correct TTL and batch validation", async () => {
+    const storage = window.sessionStorage;
+    const value = JSON.stringify({
+      buster: "offre-widget-v1", queryKey: ["test"], queryHash: "test",
+      state: { dataUpdatedAt: Date.now() - 40 * 60_000, status: "success" }
+    });
+    storage.setItem("other", "host");
+    storage.setItem("offre-widget:departures-test", value);
+    storage.setItem("offre-widget:hotel-offer-test", value);
+    storage.setItem("offre-widget:hotels-info-test", "broken");
+    storage.setItem("offre-widget:products-batch-test", JSON.stringify({
+      ...JSON.parse(value), state: { dataUpdatedAt: Date.now(), status: "success", data: { meta: { requestState: "partial" } } }
+    }));
+    const read = vi.spyOn(Object.getPrototypeOf(storage), "getItem");
+    await gcOffreQueryPersisters();
+    expect(read).toHaveBeenCalledTimes(4);
+    expect(read).not.toHaveBeenCalledWith("other");
+    expect(Object.keys(storage).sort()).toEqual(["offre-widget:departures-test", "other"]);
+    expect(storage.getItem("offre-widget:departures-test")).toBe(value);
+    storage.clear();
   });
 
   it("returns false when sessionStorage access throws", () => {
@@ -56,13 +81,14 @@ describe("offre query persistence storage", () => {
     expect(adapter).toBeTruthy();
     expect(adapter).not.toBeUndefined();
 
-    const getItemSpy = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+    const storagePrototype: Storage = Object.getPrototypeOf(window.sessionStorage);
+    const getItemSpy = vi.spyOn(storagePrototype, "getItem").mockImplementation(() => {
       throw new Error("read blocked");
     });
-    const setItemSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    const setItemSpy = vi.spyOn(storagePrototype, "setItem").mockImplementation(() => {
       throw new Error("write blocked");
     });
-    const removeItemSpy = vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
+    const removeItemSpy = vi.spyOn(storagePrototype, "removeItem").mockImplementation(() => {
       throw new Error("remove blocked");
     });
 

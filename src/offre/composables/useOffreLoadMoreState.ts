@@ -9,78 +9,45 @@ export function useOffreLoadMoreState(params: {
   productsFetchingSource: MaybeRefOrGetter<boolean>;
   productsErrorSource: MaybeRefOrGetter<boolean>;
   productsPartialSource?: MaybeRefOrGetter<boolean>;
-  noMatchedProductsSource: MaybeRefOrGetter<boolean>;
+  activeRegionIdSource?: MaybeRefOrGetter<string>;
+  viewModeSource?: MaybeRefOrGetter<string>;
   backfillPendingSource?: MaybeRefOrGetter<boolean>;
   resetSignalSource?: MaybeRefOrGetter<unknown>;
   pageSize?: number;
 }) {
   const pageSize = params.pageSize ?? 5;
   const loadMoreIssueMessage = ref("");
-  const isRollingBackLoadMore = ref(false);
-  const pendingLoadMoreRequest = ref(false);
-  const loadMoreStartProductsLength = ref(0);
-
-  watch(() => toValue(params.resetSignalSource), () => {
-    loadMoreIssueMessage.value = "";
-    isRollingBackLoadMore.value = false;
-    pendingLoadMoreRequest.value = false;
-    loadMoreStartProductsLength.value = 0;
-  }, { immediate: true });
+  const startLength = ref<number | null>(null);
 
   watch([
-    () => toValue(params.productsErrorSource),
-    () => toValue(params.productsPartialSource),
-    () => toValue(params.noMatchedProductsSource),
-    () => toValue(params.backfillPendingSource),
+    () => toValue(params.resetSignalSource),
+    () => toValue(params.activeRegionIdSource),
+    () => toValue(params.viewModeSource)
+  ], () => {
+    loadMoreIssueMessage.value = "";
+    startLength.value = null;
+  });
+
+  // Wait for the new query and the visible list to settle before deciding on rollback.
+  watch([
+    startLength,
     () => toValue(params.productsFetchingSource),
+    () => toValue(params.backfillPendingSource),
     () => toValue(params.paginatedProductsLengthSource)
-  ], ([hasError, hasPartial, hasNoMatched, isBackfilling, isFetching, paginatedProductsLength]) => {
-    if (isFetching || isBackfilling || params.currentPageRef.value <= 1 || isRollingBackLoadMore.value || !pendingLoadMoreRequest.value) {
-      return;
-    }
+  ], ([previousLength, fetching, backfilling, length]) => {
+    if (previousLength === null || fetching || backfilling) return;
 
-    const hasNoNewVisibleProducts = paginatedProductsLength <= loadMoreStartProductsLength.value;
+    startLength.value = null;
+    if (length > previousLength || params.currentPageRef.value <= 1) return;
 
-    if (!hasError && !hasPartial && !hasNoMatched && !hasNoNewVisibleProducts) {
-      loadMoreIssueMessage.value = "";
-      pendingLoadMoreRequest.value = false;
-      loadMoreStartProductsLength.value = 0;
-      return;
-    }
-
-    isRollingBackLoadMore.value = true;
-    loadMoreIssueMessage.value = hasError || hasPartial
+    loadMoreIssueMessage.value = toValue(params.productsErrorSource) || toValue(params.productsPartialSource)
       ? "Не удалось загрузить дополнительные варианты. Уже найденные отели остаются на экране."
       : "Для следующей порции подходящих вариантов не нашлось. Уже найденные отели остаются на экране.";
     params.currentPageRef.value -= 1;
-  });
-
-  watch(() => toValue(params.productsFetchingSource), (isFetching) => {
-    if (!isFetching) {
-      isRollingBackLoadMore.value = false;
-    }
-  });
-
-  watch([
-    () => toValue(params.productsFetchingSource),
-    pendingLoadMoreRequest
-  ], ([isFetching, hasPendingLoadMoreRequest]) => {
-    if (
-      !isFetching
-      && hasPendingLoadMoreRequest
-      && !isRollingBackLoadMore.value
-      && !toValue(params.backfillPendingSource)
-      && !toValue(params.productsErrorSource)
-      && !toValue(params.productsPartialSource)
-      && !toValue(params.noMatchedProductsSource)
-    ) {
-      pendingLoadMoreRequest.value = false;
-      loadMoreStartProductsLength.value = 0;
-    }
-  });
+  }, { flush: "post" });
 
   const loadMoreSkeletonItems = computed(() => {
-    if (!toValue(params.productsFetchingSource) || !toValue(params.canLoadMoreSource)) {
+    if (!toValue(params.productsFetchingSource) || startLength.value === null) {
       return 0;
     }
 
@@ -102,14 +69,13 @@ export function useOffreLoadMoreState(params: {
   });
 
   function handleLoadMore() {
-    if (!toValue(params.canLoadMoreSource)) {
+    if (startLength.value !== null || !toValue(params.canLoadMoreSource)) {
       return;
     }
 
     loadMoreIssueMessage.value = "";
     if (toValue(params.serverPageModeSource) ?? true) {
-      pendingLoadMoreRequest.value = true;
-      loadMoreStartProductsLength.value = toValue(params.paginatedProductsLengthSource);
+      startLength.value = toValue(params.paginatedProductsLengthSource);
     }
 
     params.currentPageRef.value += 1;

@@ -3,7 +3,6 @@ import {
   canUseSessionStorage,
   isOffreViewMode,
   paginateProducts,
-  pruneTourTypeByHotelId,
   resolveTotalItems,
   resolveViewModeStorageKey,
   setNextHotelTourType
@@ -62,16 +61,7 @@ describe("useOffreWidgetListState helpers", () => {
     expect(paginateProducts(products, 1, 2, true)).toEqual(products);
   });
 
-  it("prunes stale tour types and sets the next hotel tour type immutably", () => {
-    expect(pruneTourTypeByHotelId({
-      "101": "package",
-      "202": "hotel"
-    }, [
-      { hotel: { id: "101" } }
-    ])).toEqual({
-      "101": "package"
-    });
-
+  it("sets the next hotel tour type immutably", () => {
     expect(setNextHotelTourType({}, "101", "hotel")).toEqual({
       "101": "hotel"
     });

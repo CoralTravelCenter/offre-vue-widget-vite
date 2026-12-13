@@ -64,22 +64,6 @@ export function paginateProducts(products: B2CProduct[], currentPage: number, pa
   return products.slice(startIndex, startIndex + pageSize);
 }
 
-export function pruneTourTypeByHotelId(
-  tourTypeByHotelId: Record<string, OffreTourType>,
-  products: B2CProduct[]
-) {
-  const knownHotelIds = new Set(products.map((product) => String(product.hotel?.id ?? "")));
-  const nextTourTypeByHotelId = { ...tourTypeByHotelId };
-
-  for (const hotelId of Object.keys(nextTourTypeByHotelId)) {
-    if (!knownHotelIds.has(hotelId)) {
-      delete nextTourTypeByHotelId[hotelId];
-    }
-  }
-
-  return nextTourTypeByHotelId;
-}
-
 export function setNextHotelTourType(
   tourTypeByHotelId: Record<string, OffreTourType>,
   hotelId: string,

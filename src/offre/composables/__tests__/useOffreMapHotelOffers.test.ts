@@ -269,6 +269,36 @@ describe("useOffreMapHotelOffers", () => {
     expect(state.hotelOffersByHotelId.value.get("101")).toBeNull();
   });
 
+  it("ignores a late price for the previous guests in both views", async () => {
+    let finishOld!: (response: { result: B2CPriceSearchResult }) => void;
+    const oldRequest = new Promise<{ result: B2CPriceSearchResult }>(resolve => { finishOld = resolve; });
+    const updatedOffer = { ...createOffer(), price: { amount: 150000 } };
+    mocks.hotelPriceSearchList.mockReturnValueOnce(oldRequest)
+      .mockResolvedValue({ result: { products: [{ offers: [updatedOffer] }] } });
+
+    const product = createProduct("101");
+    const options = ref(createSearchOptions());
+    const map = setup({ products: [product], searchOptions: options, requestedHotelIds: ["101"] });
+    const list = runInApp(() => useHotelOfferQuery({
+      hotelSource: product.hotel,
+      packageOfferSource: product.offers![0],
+      searchOptionsSource: options,
+      enabledSource: true
+    }));
+    map.mapOfferMode.value = "hotel";
+    await vi.waitFor(() => expect(mocks.hotelPriceSearchList).toHaveBeenCalledTimes(1));
+    options.value.roomCriterias![0].passengers.push({ age: 7, passengerType: 1 });
+    await vi.waitFor(() => {
+      expect(list.hotelOffer.value).toEqual(updatedOffer);
+      expect(map.hotelOffersByHotelId.value.get("101")).toEqual(updatedOffer);
+    });
+    finishOld({ result: { products: [{ offers: [createOffer()] }] } });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(list.hotelOffer.value).toEqual(updatedOffer);
+    expect(map.hotelOffersByHotelId.value.get("101")).toEqual(updatedOffer);
+    expect(mocks.hotelPriceSearchList).toHaveBeenCalledTimes(2);
+  });
+
   it("keeps overlapping requests and aborts only the unobserved hotels", async () => {
     const requestedHotelIds = ref(["101", "202"]);
     const requestSignals = new Map<string, AbortSignal>();

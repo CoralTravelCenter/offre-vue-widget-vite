@@ -44,22 +44,26 @@ export function useOffreMapPointsState(params: OffreMapPointsStateParams) {
     });
   });
 
-  const sortedVisibleMapPoints = computed(() => {
-    return [...visibleMapPoints.value].sort((left, right) => {
-      return left.hotelName.localeCompare(right.hotelName, "ru-RU");
+  // Price updates preserve the order and cardinality of baseMapPoints.
+  const sortedIndices = computed(() => {
+    const points = baseMapPoints.value;
+    return points.map((_, index) => index).sort((a, b) => {
+      return points[a].hotelName.localeCompare(points[b].hotelName, "ru-RU");
     });
   });
 
+  const filteredIndices = computed(() => {
+    const search = normalizeMapSearchValue(toValue(params.hotelSearchQuerySource));
+    if (!search) return sortedIndices.value;
+
+    const points = baseMapPoints.value;
+    return sortedIndices.value.filter(index => normalizeMapSearchValue(points[index].hotelName).includes(search));
+  });
+
+  const sortedVisibleMapPoints = computed(() => sortedIndices.value.map(index => visibleMapPoints.value[index]));
   const searchFilteredMapPoints = computed(() => {
-    const searchValue = normalizeMapSearchValue(toValue(params.hotelSearchQuerySource));
-
-    if (!searchValue) {
-      return sortedVisibleMapPoints.value;
-    }
-
-    return sortedVisibleMapPoints.value.filter((point) => {
-      return normalizeMapSearchValue(point.hotelName).includes(searchValue);
-    });
+    if (filteredIndices.value === sortedIndices.value) return sortedVisibleMapPoints.value;
+    return filteredIndices.value.map(index => visibleMapPoints.value[index]);
   });
 
   const visibleMapPointsByHotelId = computed(() => {
@@ -71,10 +75,10 @@ export function useOffreMapPointsState(params: OffreMapPointsStateParams) {
   });
 
   const searchFilteredHotelIds = computed(() => {
-    return buildHotelIdSet(searchFilteredMapPoints.value);
+    return buildHotelIdSet(filteredIndices.value.map(index => baseMapPoints.value[index]));
   });
 
-  const hasBaseMapPoints = computed(() => visibleMapPoints.value.length > 0);
+  const hasBaseMapPoints = computed(() => baseMapPoints.value.length > 0);
 
   return {
     baseMapPoints,

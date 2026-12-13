@@ -38,6 +38,12 @@ describe("useOffreWidgetSessionState", () => {
 
     expect(state.productsSessionKey.value).not.toBe(initialProductsSessionKey);
     expect(state.resetNonce.value).toBe(initialResetNonce + 1);
+    selectedDepartureId.value = "spb";
+    await nextTick();
+    expect(state.resetNonce.value).toBe(initialResetNonce + 2);
+    guestsFilterKey.value = '{"adultsCount":3,"childrenAges":[]}';
+    await nextTick();
+    expect(state.resetNonce.value).toBe(initialResetNonce + 3);
     expect(state.guestsPersistenceKey.value).toContain('"brandKey":"coral"');
     expect(state.viewModePersistenceKey.value).toContain('"mode":"results-view"');
   });

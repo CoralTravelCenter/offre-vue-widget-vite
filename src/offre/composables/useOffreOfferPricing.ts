@@ -12,33 +12,8 @@ export function useOffreOfferPricing(params: {
 }) {
   const offer = computed(() => toValue(params.offer));
 
-  const passengersCount = computed(() => {
-    return offer.value?.rooms?.[0]?.passengers?.length || 1;
-  });
-  const roomPassengers = computed(() => {
-    return offer.value?.rooms?.[0]?.passengers ?? [];
-  });
-  const stayNights = computed(() => {
-    return Number(offer.value?.stayNights) || 1;
-  });
-
-  const currentPriceValue = computed(() => {
-    return resolveOfferPriceValue(
-      offer.value?.price?.amount,
-      toValue(params.pricingMode),
-      passengersCount.value,
-      stayNights.value
-    );
-  });
-
-  const oldPriceValue = computed(() => {
-    return resolveOfferPriceValue(
-      offer.value?.price?.oldAmount,
-      toValue(params.pricingMode),
-      passengersCount.value,
-      stayNights.value
-    );
-  });
+  const currentPriceValue = computed(() => resolveOfferPriceValue(offer.value, toValue(params.pricingMode)));
+  const oldPriceValue = computed(() => resolveOfferPriceValue(offer.value, toValue(params.pricingMode), "oldAmount"));
 
   const currentPriceLabel = computed(() => formatCurrencySafe(currentPriceValue.value));
   const oldPriceLabel = computed(() => formatCurrencySafe(oldPriceValue.value));
@@ -49,7 +24,7 @@ export function useOffreOfferPricing(params: {
 
     return resolveOfferPartySuffix(
       toValue(params.pricingMode),
-      roomPassengers.value
+      offer.value?.rooms?.[0]?.passengers
     );
   });
 

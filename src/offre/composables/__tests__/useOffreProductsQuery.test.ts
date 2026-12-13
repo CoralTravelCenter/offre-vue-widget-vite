@@ -1,3 +1,7 @@
+// @vitest-environment jsdom
+
+import { onlineManager, QueryObserver, type QueryObserverOptions } from "@tanstack/vue-query";
+import { createWidgetQueryClient } from "@/app/create-widget-query-client";
 import { computed, ref } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useOffreProductsQuery } from "@/offre/composables/useOffreProductsQuery";
@@ -35,7 +39,8 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("@tanstack/vue-query", () => ({
+vi.mock("@tanstack/vue-query", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@tanstack/vue-query")>(),
   keepPreviousData: Symbol("keepPreviousData"),
   useQuery: (options: unknown) => {
     mocks.queryOptions = options;
@@ -245,6 +250,63 @@ describe("useOffreProductsQuery", () => {
     expect(state.productsError.value).toBe(true);
   });
 
+  it.each(["error", "partial"] as const)("recovers from %s on reconnect without persisting it", async outcome => {
+    createQueryState();
+    const { queryKey, ...options } = mocks.queryOptions as QueryObserverOptions<OffreProductsBatchResult> & {
+      queryKey: { value: readonly unknown[] };
+    };
+    const client = createWidgetQueryClient();
+    const observerOptions = { ...options, queryKey: queryKey.value, enabled: true };
+    const observer = new QueryObserver(client, observerOptions);
+    const queryHash = observer.getCurrentQuery().queryHash;
+    // Older builds stored failed batches as successful TanStack queries.
+    window.sessionStorage.setItem(`offre-widget:products-batch-${queryHash}`, JSON.stringify({
+      buster: "offre-widget-v1",
+      queryHash,
+      queryKey: queryKey.value,
+      state: { status: "success", dataUpdatedAt: Date.now(), data: { meta: { requestState: outcome } } }
+    }));
+    const search = mocks.packagePriceSearchList;
+    const failure = new TypeError("offline");
+    search.mockRejectedValue(failure);
+    if (outcome === "partial") {
+      search.mockResolvedValueOnce({ result: { products: [{ hotel: { id: "101" }, offers: [{}] }] } });
+    }
+    client.mount();
+    const unsubscribe = observer.subscribe(() => {});
+    try {
+      await vi.waitFor(() => expect(observer.getCurrentResult().isFetching).toBe(false));
+      const result = observer.getCurrentResult();
+      if (outcome === "error") {
+        expect(result.error).toBe(failure);
+      } else {
+        expect(result.data?.meta.requestState).toBe("partial");
+        expect(result.data?.payload.products).toHaveLength(1);
+      }
+      expect(search).toHaveBeenCalledTimes(2);
+      expect(window.sessionStorage.length).toBe(0);
+      onlineManager.setOnline(false);
+      search.mockResolvedValue({ result: { products: [] } });
+      onlineManager.setOnline(true);
+      await vi.waitFor(() => expect(window.sessionStorage.length).toBe(1));
+      expect(search).toHaveBeenCalledTimes(4);
+      expect(observer.getCurrentResult().data?.meta.requestState).toBe("success");
+      expect(observer.getCurrentResult().data?.payload.products).toEqual([]);
+
+      const freshClient = createWidgetQueryClient();
+      const restored = await new QueryObserver(freshClient, observerOptions).refetch();
+      expect(restored.data?.meta.requestState).toBe("success");
+      expect(search).toHaveBeenCalledTimes(4);
+      freshClient.clear();
+    } finally {
+      unsubscribe();
+      client.unmount();
+      client.clear();
+      onlineManager.setOnline(true);
+      window.sessionStorage.clear();
+    }
+  });
+
   it("retries missing hotels before another group's first request finishes", async () => {
     mocks.groupFirstTwoHotels = true;
     createQueryState();
@@ -281,6 +343,18 @@ describe("useOffreProductsQuery", () => {
     const result = await request;
     expect(result.payload.products.map((product) => product.hotel?.id)).toEqual(["101", "202"]);
     expect(result.meta.queryCount).toBe(3);
+  });
+
+  it("discards late results even when the transport ignores cancellation", async () => {
+    createQueryState();
+    const { queryFn } = mocks.queryOptions as {
+      queryFn: (context: { signal: AbortSignal }) => Promise<unknown>;
+    };
+    const controller = new AbortController();
+    mocks.packagePriceSearchList.mockResolvedValue({ result: { products: [] } });
+    const request = queryFn({ signal: controller.signal });
+    controller.abort();
+    await expect(request).rejects.toMatchObject({ name: "AbortError" });
   });
 
   it("passes the query signal to price search and propagates cancellation", async () => {

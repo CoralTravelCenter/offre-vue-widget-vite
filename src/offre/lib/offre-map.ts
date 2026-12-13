@@ -19,12 +19,6 @@ export function getPrimaryMapOffer(product: B2CProduct) {
   return Array.isArray(product.offers) && product.offers.length > 0 ? product.offers[0] : null;
 }
 
-export function getOfferPassengersCount(offer: B2COffer | null) {
-  return offer?.rooms?.reduce((count, room) => {
-    return count + (Array.isArray(room?.passengers) ? room.passengers.length : 0);
-  }, 0) ?? 0;
-}
-
 export function getMapClusterPriceRange(features: Array<{ properties?: { currentPriceValue?: number } }>) {
   const values = features
     .map((feature) => Number(feature?.properties?.currentPriceValue))
@@ -195,14 +189,7 @@ export function buildMapSearchPoints(params: {
     const hotelOffer = params.hotelOffersByHotelId.get(point.hotelId);
     const isLoadingPrice = hotelMode && params.loadingHotelIds.has(point.hotelId);
     const effectiveOffer = hotelMode ? hotelOffer ?? null : point.packageOffer;
-    const passengersCount = getOfferPassengersCount(effectiveOffer);
-    const stayNights = Number(effectiveOffer?.stayNights) || 0;
-    const currentPriceValue = resolveOfferPriceValue(
-      effectiveOffer?.price?.amount,
-      params.pricingMode,
-      passengersCount,
-      stayNights
-    );
+    const currentPriceValue = resolveOfferPriceValue(effectiveOffer, params.pricingMode);
 
     return {
       ...point,

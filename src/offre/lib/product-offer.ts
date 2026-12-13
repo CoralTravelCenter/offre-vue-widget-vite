@@ -1,4 +1,5 @@
-import type { B2CHotelImage, B2COfferRoomPassenger } from "@/offre/api";
+import dayjs from "dayjs";
+import type { B2COffer, B2CHotelImage, B2COfferRoomPassenger } from "@/offre/api";
 import { useOffreRussianNumerals } from "@/offre/composables/useOffreRussianNumerals";
 
 const PRICE_SUFFIX_MAP = {
@@ -169,12 +170,11 @@ export function formatPassengerPartyText(params: {
 }
 
 export function resolveOfferPriceValue(
-  value: number | string | undefined,
+  offer: B2COffer | null,
   pricingOption: unknown,
-  passengersCount: number,
-  stayNights: number
+  field: "amount" | "oldAmount" = "amount"
 ) {
-  const amount = normalizePriceValue(value);
+  const amount = normalizePriceValue(offer?.price?.[field]);
 
   if (amount <= 0) {
     return 0;
@@ -182,30 +182,21 @@ export function resolveOfferPriceValue(
 
   switch (normalizePricingOption(pricingOption)) {
     case "per-person":
-      return amount / Math.max(passengersCount, 1);
+      return amount / (offer?.rooms?.[0]?.passengers?.length || 1);
     case "per-night":
-      return amount / Math.max(stayNights, 1);
+      return amount / Math.max(Number(offer?.stayNights) || 1, 1);
     default:
       return amount;
   }
 }
 
 export function formatOfferDate(value: string | undefined) {
-  if (!value) {
-    return "";
-  }
+  // Flight and check-in dates belong to the destination calendar, even with an ISO offset.
+  const calendarDate = value?.match(/^\d{4}-\d{2}-\d{2}(?=$|T| )/)?.[0];
+  if (!calendarDate) return "";
 
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-
-  const day = String(date.getDate()).padStart(2, "0");
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const year = date.getFullYear();
-
-  return `${day}.${month}.${year}`;
+  const date = dayjs(calendarDate);
+  return date.format("YYYY-MM-DD") === calendarDate ? date.format("DD.MM.YYYY") : "";
 }
 
 export function pluralizeNights(value: number) {

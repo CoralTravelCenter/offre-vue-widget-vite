@@ -174,6 +174,10 @@ async function runOffreProductsBatchQuery(params: {
     resultProducts: batchResult.payload.products.length
   });
 
+  params.signal.throwIfAborted();
+  if (batchResult.meta.requestState === "error") {
+    throw responses.find(response => response.status === "rejected")?.reason ?? new Error("All price searches failed");
+  }
   return batchResult;
 }
 
@@ -245,7 +249,9 @@ export function useOffreProductsQuery(params: {
   const productsQuery = useQuery<OffreProductsBatchResult>({
     queryKey: productQueryKey,
     enabled: queryEnabled,
-    staleTime: offreQueryConfig.productsBatch.staleTime,
+    staleTime: query => query.state.data?.meta.requestState === "partial"
+      ? 0
+      : offreQueryConfig.productsBatch.staleTime,
     gcTime: offreQueryConfig.productsBatch.gcTime,
     retry: false,
     persister: offreQueryPersisters.productsBatch.persisterFn,

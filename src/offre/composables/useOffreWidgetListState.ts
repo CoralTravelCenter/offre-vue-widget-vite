@@ -3,7 +3,6 @@ import type { B2CProduct } from "@/offre/api";
 import type { OffreTourType, OffreViewMode } from "@/offre/types";
 import {
   paginateProducts,
-  pruneTourTypeByHotelId,
   readPersistedViewMode,
   resolveTotalItems,
   resolveViewModeStorageKey,
@@ -12,6 +11,7 @@ import {
 } from "@/offre/composables/useOffreWidgetListState.helpers";
 
 export function useOffreWidgetListState(params: {
+  resetSignalSource?: MaybeRefOrGetter<unknown>;
   productsSource: MaybeRefOrGetter<B2CProduct[]>;
   storageKeySource?: MaybeRefOrGetter<string | null | undefined>;
   totalItemsSource?: MaybeRefOrGetter<number>;
@@ -40,16 +40,16 @@ export function useOffreWidgetListState(params: {
     return paginateProducts(products.value, currentPage.value, pageSize, prePaginated.value);
   });
 
-  watch(products, (nextProducts) => {
-    tourTypeByHotelId.value = pruneTourTypeByHotelId(tourTypeByHotelId.value, nextProducts);
-  }, { immediate: true });
+  watch(() => toValue(params.resetSignalSource), () => {
+    tourTypeByHotelId.value = {};
+  });
 
   function setHotelTourType(hotelId: string, value: OffreTourType) {
     tourTypeByHotelId.value = setNextHotelTourType(tourTypeByHotelId.value, hotelId, value);
   }
 
-  watch(totalPages, (nextTotalPages) => {
-    if (currentPage.value > nextTotalPages) {
+  watch([totalPages, viewMode], ([nextTotalPages, mode]) => {
+    if (mode === "list" && currentPage.value > nextTotalPages) {
       currentPage.value = nextTotalPages;
     }
   }, { immediate: true });

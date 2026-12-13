@@ -171,7 +171,7 @@ const {
 				/>
 
 				<div
-					v-if="canLoadMore"
+					v-if="canLoadMore || loadMoreSkeletonItems > 0"
 					class="offre-widget__load-more-shell"
 				>
 					<div
@@ -224,7 +224,6 @@ const {
 				</div>
 
 				<OffreMapView
-					v-else
 					:key="mapViewKey"
 					:visible-products="mapProductsSource"
 					:is-loading-base="showMapSkeleton"

@@ -147,8 +147,7 @@ export function mergeBootstrappedRegionIds(
   if (
     isFetching
     || hasError
-    || requestState === "loading"
-    || requestState === "idle"
+    || requestState !== "success"
     || queriedHotelIds.length === 0
     || !pendingRegionBootstrapId
   ) {

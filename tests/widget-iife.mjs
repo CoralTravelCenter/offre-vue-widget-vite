@@ -1,0 +1,99 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { JSDOM } from "jsdom";
+
+const config = '<script type="application/json" data-offre-vue>{"hotels":[]}</script>';
+const { window } = new JSDOM('<body><div id="__next"></div></body>', {
+  url: "https://example.org/",
+  runScripts: "outside-only"
+});
+
+try {
+  const { document } = window;
+  const host = document.getElementById("__next");
+  const count = () => document.querySelectorAll("[data-offre-widget-mounted]").length;
+  const observed = new Map();
+  window.IntersectionObserver = class {
+    constructor(callback, options) {
+      this.callback = callback;
+      this.options = options;
+    }
+    observe(target) { observed.set(target, this); }
+    unobserve(target) { observed.delete(target); }
+    disconnect() {
+      for (const [target, observer] of observed) {
+        if (observer === this) observed.delete(target);
+      }
+    }
+  };
+  let requests = 0;
+  window.fetch = () => {
+    requests++;
+    throw new Error("Unexpected request before mount");
+  };
+  const assets = [];
+  document.head.append = element => {
+    const name = (element.src || element.href).split("/").pop();
+    assets.push(name);
+    if (name === "vueruntimeglobalprod.js") {
+      window.eval(readFileSync("node_modules/vue/dist/vue.runtime.global.prod.js", "utf8"));
+    } else if (name === "runtime.js") {
+      window.eval(readFileSync("dist/offre-widget.iife.js", "utf8"));
+    }
+    element.onload();
+  };
+  const loading = window.eval(readFileSync("loader.js", "utf8"));
+  document.body.insertAdjacentHTML("beforeend", config);
+  await Promise.resolve();
+  assert.deepEqual(assets, []);
+  host.insertAdjacentHTML("beforeend", `<div>${config}${config}</div>`);
+  host.firstElementChild.getBoundingClientRect = () => ({ height: 100 });
+  await loading;
+  const [first, second] = host.querySelectorAll("[data-offre-vue]");
+  const api = window.OffreWidget;
+  await window.Vue.nextTick();
+  assert.equal(count(), 0);
+  assert.equal(requests, 0);
+  const root = first.parentElement;
+  const observer = observed.get(root);
+  assert.equal(observer.options.rootMargin, "1000px 0px");
+  assert.ok(observed.has(second.parentElement));
+  observer.callback([{ target: root, isIntersecting: false }]);
+  assert.equal(count(), 0);
+  observer.callback([{ target: root, isIntersecting: true }]);
+  assert.equal(count(), 1);
+  assert.ok(!observed.has(root));
+  assert.equal(requests, 0);
+
+  const widget = api.mount(first);
+  assert.ok(widget);
+  assert.equal(api.mount(first), widget);
+  assert.equal(count(), 1);
+  assert.ok(observed.has(second.parentElement));
+  assert.equal(api.bootstrap(host).length, 2);
+  assert.equal(count(), 2);
+  await window.Vue.nextTick();
+  assert.equal(api.unmount(first), true);
+  assert.equal(count(), 1);
+  assert.equal(api.unmount(second), true);
+  await window.Vue.nextTick();
+  assert.equal(count(), 0);
+  assert.equal(observed.size, 0);
+
+  host.insertAdjacentHTML("beforeend", `${config}<section>${config}</section>`);
+  await window.Vue.nextTick();
+  const [, , third, fourth] = host.querySelectorAll("[data-offre-vue]");
+  assert.equal(observed.size, 2);
+  assert.equal(count(), 0);
+  observer.callback([{ target: fourth.parentElement, isIntersecting: true }]);
+  assert.equal(count(), 1);
+  assert.ok(observed.has(third.parentElement));
+  assert.equal(api.unmount(third), true);
+  assert.equal(api.unmount(fourth), true);
+  await window.Vue.nextTick();
+  assert.equal(observed.size, 0);
+  assert.deepEqual(assets, ["runtime.css", "vueruntimeglobalprod.js", "runtime.js"]);
+  console.log("IIFE passed with external Vue, lazy mount, bootstrap and unmount");
+} finally {
+  window.close();
+}

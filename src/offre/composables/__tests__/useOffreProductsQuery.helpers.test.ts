@@ -64,6 +64,7 @@ describe("useOffreProductsQuery helpers", () => {
       serverPageMode: true,
       totalHotels: 3
     });
+    expect(resolveProductsQueryMode({ hotels, pageSize: 2, currentPage: 1, serverPageMode: false }).effectiveHotels).toEqual(hotels);
     expect(queryMode.effectiveHotels.map((hotel) => hotel.id)).toEqual(["101", "202"]);
   });
 

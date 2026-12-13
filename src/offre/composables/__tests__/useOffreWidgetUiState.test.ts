@@ -28,6 +28,7 @@ describe("useOffreWidgetUiState", () => {
   const mountedHosts: HTMLElement[] = [];
 
   afterEach(() => {
+    vi.restoreAllMocks();
     for (const host of mountedHosts) {
       host.remove();
     }
@@ -90,7 +91,8 @@ describe("useOffreWidgetUiState", () => {
     const options = ref(createOptions());
     let state!: ReturnType<typeof useOffreWidgetUiState>;
 
-    const setItemSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    const storagePrototype: Storage = Object.getPrototypeOf(window.sessionStorage);
+    const setItemSpy = vi.spyOn(storagePrototype, "setItem").mockImplementation(() => {
       throw new Error("quota exceeded");
     });
 

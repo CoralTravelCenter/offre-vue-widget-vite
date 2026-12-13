@@ -534,6 +534,18 @@ describe("OffreWidgetRoot", () => {
     view.unmount();
   });
 
+  it("keeps the map alongside a partial response warning", async () => {
+    mocks.hasActivatedMapView.value = true;
+    mocks.productsPartial.value = true;
+    mocks.mapProductsSource.value = [{ hotel: { id: "101" } }];
+    mocks.mapProductsState.value = { ...mocks.mapProductsState.value, partialMessage: "Часть туров не загрузилась" };
+    const view = await mountRoot();
+    const map = view.container.querySelector(".offre-widget__results--map");
+    expect(map?.textContent).toContain("Часть туров не загрузилась");
+    expect(map?.querySelector("[data-testid='map-view']")).toBeTruthy();
+    view.unmount();
+  });
+
   it("renders bootstrap errors in map mode", async () => {
     mocks.hotelsInfoError.value = true;
     mocks.hasActivatedMapView.value = true;
@@ -573,6 +585,7 @@ describe("OffreWidgetRoot", () => {
   it.each([
     { canLoadMore: true, fetching: false, expectedClicks: 1 },
     { canLoadMore: true, fetching: true, expectedClicks: 0 },
+    { canLoadMore: false, fetching: true, expectedClicks: 0 },
     { canLoadMore: false, fetching: false, expectedClicks: 0 }
   ])("renders load more with canLoadMore=$canLoadMore and fetching=$fetching", async ({
     canLoadMore, fetching, expectedClicks
@@ -582,12 +595,13 @@ describe("OffreWidgetRoot", () => {
     mocks.totalProducts.value = 8;
     mocks.canLoadMore.value = canLoadMore;
     mocks.productsFetching.value = fetching;
+    mocks.loadMoreSkeletonItems.value = fetching ? 3 : 0;
 
     const view = await mountRoot();
     const loadMoreButton = view.container.querySelector("[data-testid='load-more-button']") as HTMLButtonElement | null;
 
     expect(view.container.querySelector("[data-testid='offers-list']")).toBeTruthy();
-    expect(Boolean(loadMoreButton)).toBe(canLoadMore);
+    expect(Boolean(loadMoreButton)).toBe(canLoadMore || fetching);
     if (loadMoreButton) {
       expect(loadMoreButton.disabled).toBe(fetching);
     }

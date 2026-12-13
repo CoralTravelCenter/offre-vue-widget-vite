@@ -6,7 +6,9 @@ import {sanitizeWidgetPayload} from "@/offre/lib/payload";
 import { isPlainObject } from "@/offre/lib/payload-utils";
 import type {WidgetPayload} from "@/widget/types";
 
-const WIDGET_SELECTOR = 'script[type="application/json"][data-offre-vue-test]';
+const WIDGET_SELECTOR = import.meta.env.PROD
+    ? 'script[type="application/json"][data-offre-vue]'
+    : 'script[type="application/json"][data-offre-vue-test]';
 const WIDGET_ROOT_ATTR = "data-offre-widget-root";
 const WIDGET_MOUNT_ATTR = "data-offre-widget-mount";
 const WIDGET_SCRIPT_MOUNTED_ATTR = "data-offre-widget-mounted";
@@ -15,6 +17,8 @@ const WIDGET_ROOT_INSTANCE_ATTR = "data-offre-widget-instance-id";
 const WIDGET_REGISTRY_KEY = "__offreMountedWidgetsByInstanceId";
 
 const mountedWidgetsByScript = new WeakMap<HTMLScriptElement, BootstrappedOffreWidget>();
+const pendingMounts = new WeakMap<HTMLScriptElement, () => void>();
+const discoveredScripts = new WeakSet<HTMLScriptElement>();
 
 type UnmountTarget = BootstrappedOffreWidget | HTMLScriptElement;
 type WindowUnmountTarget = ParentNode | UnmountTarget;
@@ -213,6 +217,8 @@ function getWidgetScripts(root: ParentNode) {
 export function mountOffreWidgetFromScript(
     scriptElement: HTMLScriptElement,
 ): BootstrappedOffreWidget | null {
+    discoveredScripts.add(scriptElement);
+    pendingMounts.get(scriptElement)?.();
     const existingWidget = getExistingMountedWidget(scriptElement);
 
     if (existingWidget) {
@@ -279,6 +285,11 @@ export function bootstrapOffreWidgets(root: ParentNode = document): Bootstrapped
 
 export function unmountOffreWidget(target: UnmountTarget): boolean {
     const scriptElement = resolveScriptElement(target);
+    const cancel = pendingMounts.get(scriptElement);
+    if (cancel) {
+        cancel();
+        return true;
+    }
     const mountedWidget = mountedWidgetsByScript.get(scriptElement);
 
     if (!mountedWidget) {
@@ -316,6 +327,59 @@ function registerWindowApi() {
     window.OffreWidget.unmount = unmountWindowTarget;
 }
 
+function observeWidgetScripts() {
+    const host = document.getElementById("__next");
+    const observer = typeof window.IntersectionObserver === "function" ? new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            const script = entry.target.querySelector<HTMLScriptElement>(WIDGET_SELECTOR);
+            if (script?.isConnected && pendingMounts.has(script)) {
+                mountOffreWidgetFromScript(script);
+            }
+        }
+    }, { rootMargin: "1000px 0px" }) : null;
+
+    function register(script: HTMLScriptElement) {
+        // Mount and unmount move the original script through the observed subtree.
+        if (discoveredScripts.has(script)) return;
+        discoveredScripts.add(script);
+        if (!observer) {
+            mountOffreWidgetFromScript(script);
+            return;
+        }
+        // JSON scripts have no layout box. Observe the future widget root instead.
+        const { rootElement, created } = getOrCreateWidgetRoot(script);
+        if (created) rootElement.style.minHeight = "1px";
+        pendingMounts.set(script, () => {
+            observer.unobserve(rootElement);
+            pendingMounts.delete(script);
+            if (created) {
+                script.style.display = "";
+                rootElement.replaceWith(script);
+            }
+        });
+        observer.observe(rootElement);
+    }
+
+    getWidgetScripts(host ?? document).forEach(register);
+    if (!host) return;
+
+    const additions = new MutationObserver(records => {
+        for (const record of records) {
+            for (const node of record.addedNodes) {
+                if (!(node instanceof Element) || !host.contains(node)) continue;
+                if (node instanceof HTMLScriptElement && node.matches(WIDGET_SELECTOR)) {
+                    register(node);
+                } else if (node.childElementCount && !node.hasAttribute(WIDGET_ROOT_ATTR)) {
+                    getWidgetScripts(node).forEach(register);
+                }
+            }
+        }
+    });
+    additions.observe(host, { childList: true, subtree: true });
+}
+
 if (typeof window !== "undefined") {
     registerWindowApi();
+    if (import.meta.env.PROD) observeWidgetScripts();
 }

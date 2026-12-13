@@ -64,13 +64,14 @@ function createOffreProductsCacheBaseState(
     return filterProductsByHotelIds(productsCacheSource.value, matchedHotelIds);
   });
 
+  const fetchedHotelIds = computed(() => new Set(fetchedHotelIdsSource.value));
   const isRegionFullyCached = computed(() => {
     const targetHotels = toValue(params.isListPageModeSource)
       ? toValue(params.visibleMatchedHotelsSource)
       : toValue(params.matchedHotelsSource);
 
     return targetHotels.length > 0 && targetHotels.every((hotel) => {
-      return fetchedHotelIdsSource.value.includes(String(hotel.id));
+      return fetchedHotelIds.value.has(String(hotel.id));
     });
   });
 

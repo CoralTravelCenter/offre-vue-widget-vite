@@ -24,9 +24,9 @@ export function useCoralBonus(params: {
     () => toValue(params.currentPriceValue),
     () => toValue(params.tourType),
     () => toValue(params.isHotelOnly)
-  ], async () => {
+  ], async (_, __, onCleanup) => {
+    cashbackInfo.value = null;
     if (!isEnabled.value) {
-      cashbackInfo.value = null;
       return;
     }
 
@@ -35,11 +35,13 @@ export function useCoralBonus(params: {
     const currentPriceValue = Number(toValue(params.currentPriceValue));
 
     if (!hotel?.id || !offer || !Number.isFinite(currentPriceValue) || currentPriceValue <= 0) {
-      cashbackInfo.value = null;
       return;
     }
 
-    cashbackInfo.value = await calculateCoralBonus({
+    let active = true;
+    onCleanup(() => { active = false; });
+
+    const bonus = await calculateCoralBonus({
       id: hotel.id,
       night: offer.stayNights,
       day: offer.stayNights,
@@ -49,7 +51,9 @@ export function useCoralBonus(params: {
       name: hotel.name,
       countryID: hotel.countryKey ?? hotel.location?.parent?.countryId,
       isOnlyHotel: Boolean(toValue(params.isHotelOnly) || toValue(params.tourType) === "hotel")
-    });
+    }).catch(() => null);
+
+    if (active) cashbackInfo.value = bonus;
   }, { immediate: true });
 
   return {

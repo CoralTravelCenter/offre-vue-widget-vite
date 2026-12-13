@@ -17,6 +17,7 @@ interface B2CApiEndpoint {
 }
 
 const B2C_ENDPOINT_PREFIX = "/endpoints";
+const BOOTSTRAP_TIMEOUT_MS = 10_000;
 export const PRICE_SEARCH_TIMEOUT_MS = 15_000;
 const B2C_ENDPOINTS = {
   listDepartureLocations: {
@@ -246,7 +247,7 @@ export async function listDepartureLocations(options: B2CApiRequestOptions = {})
   return consultB2CApi<B2CListDepartureLocationsResult>(
     B2C_ENDPOINTS.listDepartureLocations,
     undefined,
-    options
+    { ...options, timeoutMs: options.timeoutMs ?? BOOTSTRAP_TIMEOUT_MS }
   );
 }
 
@@ -258,7 +259,7 @@ export async function listHotelsInfo(
   return consultB2CApi<B2CHotelsInfoResult>(
     B2C_ENDPOINTS.listHotelsInfo,
     { hotelIds, imageSizes },
-    options
+    { ...options, timeoutMs: options.timeoutMs ?? BOOTSTRAP_TIMEOUT_MS }
   );
 }
 

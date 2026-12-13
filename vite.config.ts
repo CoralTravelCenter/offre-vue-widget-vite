@@ -17,7 +17,7 @@ function resolveMonkeyMatches(rawValue: string | undefined) {
         .filter(Boolean);
 }
 
-export default defineConfig(({mode}) => {
+export default defineConfig(({mode, command}) => {
     const env = loadEnv(mode, process.cwd(), "");
     const isMonkeyMode = mode === "monkey";
     const plugins = [
@@ -39,6 +39,7 @@ export default defineConfig(({mode}) => {
 
     return {
         plugins,
+        define: command === "build" ? { "process.env.NODE_ENV": JSON.stringify("production") } : {},
         css: {
             postcss: {
                 plugins: [{
@@ -91,10 +92,13 @@ export default defineConfig(({mode}) => {
                 fileName: (format) => `offre-widget.${format}.js`,
             },
             rollupOptions: {
-                external: ["vue"],
+                // Vue Query also imports the Vue 3 runtime through vue-demi.
+                external: ["vue", "vue-demi"],
                 output: {
+                    extend: true,
                     globals: {
                         vue: "Vue",
+                        "vue-demi": "Vue",
                     },
                     assetFileNames: "assets/[name]-[hash][extname]",
                 },
