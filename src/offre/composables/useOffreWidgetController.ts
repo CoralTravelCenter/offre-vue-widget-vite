@@ -224,13 +224,14 @@ export function useOffreWidgetController(params: OffreWidgetControllerParams) {
     setHotelTourType
   } = listState;
 
+  const loadMorePending = computed(() => productsFetching.value && serverPageMode.value);
   const loadMoreState = useOffreLoadMoreState({
     currentPageRef: currentPage,
     serverPageModeSource: serverPageMode,
     canLoadMoreSource: canLoadMore,
     totalProductsSource: totalProducts,
     paginatedProductsLengthSource: computed(() => paginatedProducts.value.length),
-    productsFetchingSource: productsFetching,
+    productsFetchingSource: loadMorePending,
     productsErrorSource: productsError,
     productsPartialSource: productsPartial,
     activeRegionIdSource: activeRegionId,
@@ -294,6 +295,7 @@ export function useOffreWidgetController(params: OffreWidgetControllerParams) {
     viewMode,
     hotelRuntimeById,
     productsPartial,
+    loadMorePending,
     productsFetching,
     regionProductsSource,
     mapProductsSource,

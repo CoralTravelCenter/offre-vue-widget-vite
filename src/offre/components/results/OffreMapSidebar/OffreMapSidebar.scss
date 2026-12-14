@@ -6,9 +6,10 @@
 	left: var(--offre-space-5);
 	z-index: 20;
 	display: none;
-	width: 300px;
+	width: 340px;
+	--sidebar-media-size: 80px;
 	overflow: hidden;
-	padding: var(--offre-space-5) var(--offre-space-5) var(--offre-space-2);
+	padding: var(--offre-space-4) var(--offre-space-4) var(--offre-space-2);
 	border: 1px solid var(--brand-border);
 	border-radius: var(--brand-radius-panel);
 	background: var(--brand-card);
@@ -18,59 +19,11 @@
 .offre-map-sidebar__top {
 	display: grid;
 	gap: var(--offre-space-3);
-	padding-bottom: var(--offre-space-4);
-	border-bottom: 1px solid var(--brand-border-popover-row, var(--brand-border));
 }
 
-.offre-map-sidebar__header {
-	display: grid;
-	gap: var(--offre-space-3);
-}
-
-.offre-map-sidebar__header--loading {
-	pointer-events: none;
-}
-
-.offre-map-sidebar__header-row {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--offre-space-4);
-}
-
-.offre-map-sidebar__title {
-	font-size: 15px;
-	font-weight: 600;
-	line-height: var(--offre-leading-sm);
-	color: var(--brand-foreground);
-}
-
-.offre-map-sidebar__count {
-	padding: 1px var(--offre-space-2);
-	border-radius: var(--offre-radius-pill);
-	background: var(--brand-accent);
-	font-size: var(--offre-text-xs);
-	line-height: 18px;
-	color: var(--brand-muted-foreground);
-}
-
-.offre-map-sidebar__header-title-skeleton,
-.offre-map-sidebar__header-count-skeleton,
 .offre-map-sidebar__tabs-skeleton,
 .offre-map-sidebar__search-skeleton {
 	background: var(--brand-skeleton-base);
-}
-
-.offre-map-sidebar__header-title-skeleton {
-	width: 104px;
-	height: 18px;
-	border-radius: 6px;
-}
-
-.offre-map-sidebar__header-count-skeleton {
-	width: 48px;
-	height: 20px;
-	border-radius: 999px;
 }
 
 .offre-map-sidebar__tabs-skeleton {
@@ -86,23 +39,21 @@
 .offre-map-sidebar__search-shell {
 	display: flex;
 	align-items: center;
-	height: var(--brand-control-height-compact);
+	height: var(--brand-control-height);
 	padding: 0 var(--offre-space-3);
 	border: 1px solid var(--brand-control-border);
-	border-radius: var(--brand-radius-control);
 	background: var(--brand-card);
 	transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .offre-map-sidebar__search-skeleton {
 	width: 100%;
-	height: var(--brand-control-height-compact);
-	border-radius: var(--brand-radius-control);
+	height: var(--brand-control-height);
 }
 
 .offre-map-sidebar__search-shell:focus-within {
 	border-color: var(--brand-primary);
-	background: var(--brand-card);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-primary) 15%, transparent);
 }
 
 .offre-map-sidebar__search-input {
@@ -126,6 +77,7 @@
 .offre-map-sidebar__list {
 	min-height: 0;
 	flex: 1;
+	margin-right: calc(-1 * var(--offre-space-3));
 }
 
 .offre-map-sidebar__list-content {
@@ -133,36 +85,34 @@
 	flex-direction: column;
 	align-items: stretch;
 	width: 100%;
-	padding-block: var(--offre-space-1);
+	gap: var(--offre-space-2);
+	padding-block: var(--offre-space-3);
+	padding-right: var(--offre-space-3);
 }
 
 .offre-map-sidebar__skeleton-item,
 .offre-map-sidebar__item {
 	display: grid;
-	grid-template-columns: 56px minmax(0, 1fr);
+	grid-template-columns: var(--sidebar-media-size) minmax(0, 1fr);
 	gap: var(--offre-space-3);
 	width: 100%;
 	min-width: 0;
 	align-self: stretch;
-	padding: var(--offre-space-2) var(--offre-space-1);
-	border: 0;
-	border-bottom: 1px solid var(--brand-border-popover-row, var(--brand-border));
-	background: transparent;
-}
-
-.offre-map-sidebar__list-content > :last-child {
-	border-bottom: 0;
+	padding: var(--offre-space-2);
+	align-items: center;
+	border: 1px solid var(--brand-border);
+	border-radius: min(16px, var(--brand-radius-card));
+	background: var(--brand-card);
 }
 
 .offre-map-sidebar__item {
 	--button-hover-background: var(--brand-accent);
-	--button-hover-border: var(--brand-border-popover-row, var(--brand-border));
+	--button-hover-border: var(--brand-primary);
 	--button-hover-text: var(--brand-foreground);
 
 	height: fit-content;
-	align-items: center;
 	text-align: left;
-	transition: background-color 0.15s ease;
+	transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .offre-map-sidebar__item:not(:has(.offre-map-sidebar__item-media)) {
@@ -170,11 +120,15 @@
 }
 
 .offre-map-sidebar__item:hover {
-	background: var(--brand-accent);
+	background: var(--button-hover-background);
+	border-color: var(--button-hover-border);
 }
 
 .offre-map-sidebar__item--active {
+	--button-hover-background: var(--brand-selected-surface);
+
 	background: var(--brand-selected-surface);
+	border-color: var(--brand-primary);
 }
 
 .offre-map-sidebar__item:focus-visible {
@@ -182,17 +136,17 @@
 }
 
 .offre-map-sidebar__skeleton-media {
-	width: 56px;
-	height: 56px;
-	border-radius: var(--offre-radius-sm);
+	width: var(--sidebar-media-size);
+	height: var(--sidebar-media-size);
+	border-radius: min(12px, var(--brand-radius-media));
 	background: var(--brand-skeleton-base);
 }
 
 .offre-map-sidebar__skeleton-body {
 	display: grid;
-	align-content: start;
+	align-content: center;
 	min-width: 0;
-	gap: 2px;
+	gap: 4px;
 }
 
 .offre-map-sidebar__skeleton-title-group {
@@ -232,7 +186,8 @@
 }
 
 .offre-map-sidebar__item-media {
-	aspect-ratio: 1;
+	width: var(--sidebar-media-size);
+	height: var(--sidebar-media-size);
 	overflow: hidden;
 	border-radius: min(12px, var(--brand-radius-media));
 }
@@ -247,7 +202,7 @@
 .offre-map-sidebar__item-body {
 	display: grid;
 	min-width: 0;
-	gap: 2px;
+	gap: 4px;
 }
 
 .offre-map-sidebar__item-title {
@@ -257,21 +212,32 @@
 	-webkit-line-clamp: 2;
 	font-size: 14px;
 	font-weight: 600;
-	line-height: 16px;
+	line-height: 18px;
+	overflow-wrap: anywhere;
 	color: var(--brand-foreground);
 }
 
 .offre-map-sidebar__item-location {
-	font-size: var(--offre-text-xs);
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	gap: 4px;
+	font-size: 12px;
 	line-height: var(--offre-leading-xs);
 	color: var(--brand-muted-foreground);
 }
 
+.offre-map-sidebar__item-location-icon {
+	flex: none;
+	width: 1lh;
+	height: 1lh;
+	stroke-width: 1.2;
+}
+
 .offre-map-sidebar__item-price {
-	margin-top: 1px;
-	font-size: 14px;
+	font-size: 16px;
 	font-weight: 600;
-	line-height: 18px;
+	line-height: 20px;
 	color: var(--brand-primary);
 }
 

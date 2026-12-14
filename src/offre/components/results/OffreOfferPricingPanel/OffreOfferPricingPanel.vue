@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import OffrePriceLabel from "@/offre/components/results/OffrePriceLabel.vue";
 import OffreCashbackPopover from "@/offre/components/results/OffreCashbackPopover/OffreCashbackPopover.vue";
 import OffreTourTypeTabs from "@/offre/components/results/OffreTourTypeTabs/OffreTourTypeTabs.vue";
 import type { CoralBonusInfo } from "@/offre/lib/coral-bonus";
@@ -81,12 +82,12 @@ const modelValue = defineModel<OffreTourType>({ required: true });
               v-if="oldPriceLabel"
               class="offre-offer-pricing-panel__old-price list-price"
             >
-              {{ oldPriceLabel }}
+              <OffrePriceLabel :label="oldPriceLabel"/>
             </div>
 
             <div class="offre-offer-pricing-panel__price-row">
               <div class="offre-offer-pricing-panel__current-price final-price">
-                {{ currentPriceLabel || "Цена по запросу" }}
+                <OffrePriceLabel :label="currentPriceLabel || 'Цена по запросу'"/>
               </div>
             </div>
 

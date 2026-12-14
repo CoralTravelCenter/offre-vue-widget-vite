@@ -74,6 +74,7 @@ const {
 	brandKeySource: () => props.brandKey
 });
 
+const cardTerms = computed(() => props.brandKey === "sunmar" ? [...terms.value].reverse() : terms.value);
 const hasLabels = computed(() => isEliteHotel.value || hasFamilyClub.value);
 const hasUsps = computed(() => hotelUsps.value.length > 0);
 const imageFailed = shallowRef(false);
@@ -235,7 +236,7 @@ function getTermsSkeletonItemClass(width: string) {
 			</div>
 			<OffreOfferTerms
 					v-else
-					:terms="terms"
+					:terms="cardTerms"
 					class="offre-offer-card__terms"
 			/>
 

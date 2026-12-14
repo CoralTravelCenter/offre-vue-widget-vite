@@ -1,31 +1,16 @@
+@use "../offer-layout";
+
 .offre-offer-card {
-  display: flex;
-  height: 100%;
-  flex-direction: column;
-  overflow: visible;
-  border: 1px solid var(--brand-border);
-  border-radius: var(--brand-radius-card);
-  background: var(--brand-card);
-  padding: var(--offre-space-2);
-}
-
-@media (min-width: 1024px) {
-  .offre-offer-card {
-    display: grid;
-    grid-template-columns: 240px minmax(0, 1fr) 320px;
-    align-items: stretch;
-    gap: var(--offre-space-5);
-  }
-}
-
-@media (min-width: 1280px) {
-  .offre-offer-card {
-    grid-template-columns: 300px minmax(0, 1fr) 300px;
-  }
+  @include offer-layout.offer-card(var(--offre-space-2), stretch, var(--offre-space-5));
 }
 
 .offre-offer-card__media {
   position: relative;
+}
+
+.offre-theme--sunmar .offre-offer-card__media {
+  margin: calc(-1 * var(--offer-card-padding)) calc(-1 * var(--offer-card-padding)) 0;
+  border-radius: var(--brand-radius-card) var(--brand-radius-card) 0 0;
 }
 
 .offre-offer-card__media-link {
@@ -42,6 +27,11 @@
   border-radius: var(--brand-radius-media);
 }
 
+.offre-theme--sunmar .offre-offer-card__image,
+.offre-theme--sunmar .offre-offer-card__image-placeholder {
+  border-radius: inherit;
+}
+
 .offre-offer-card__image {
   display: block;
   object-fit: cover;
@@ -51,7 +41,7 @@
   background: var(--brand-muted);
 }
 
-@media (min-width: 1024px) {
+@include offer-layout.horizontal-card {
   .offre-offer-card__image,
   .offre-offer-card__image-placeholder {
     height: 100%;
@@ -59,7 +49,7 @@
   }
 }
 
-@media (min-width: 1280px) {
+@include offer-layout.horizontal-card(1280px) {
   .offre-offer-card__image,
   .offre-offer-card__image-placeholder {
     min-height: var(--brand-offer-card-media-height-xl);
@@ -80,7 +70,7 @@
   padding-block: var(--offre-space-2);
 }
 
-@media (min-width: 1024px) {
+@include offer-layout.horizontal-card {
   .offre-offer-card__body {
     display: flex;
     flex-direction: column;
@@ -101,9 +91,9 @@
 
 .offre-offer-card__location-icon {
   margin-right: 4px;
-  margin-bottom: 2px;
-  width: 12px;
-  height: 14px;
+  width: 1lh;
+  height: 1lh;
+  stroke-width: 1.2;
   flex-shrink: 0;
 }
 
@@ -120,7 +110,7 @@
   text-decoration: none;
 }
 
-@media (min-width: 1024px) {
+@include offer-layout.horizontal-card {
   .offre-offer-card__title-link {
     margin-bottom: var(--offre-space-2);
   }
@@ -260,7 +250,7 @@
   color: color-mix(in srgb, var(--brand-foreground) 80%, transparent);
 }
 
-@media (min-width: 1024px) {
+@include offer-layout.horizontal-card {
   .offre-offer-card__usp-list {
     border-top: 0;
     padding-top: 0;

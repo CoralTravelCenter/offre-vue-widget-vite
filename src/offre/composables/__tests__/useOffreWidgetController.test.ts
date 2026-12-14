@@ -6,7 +6,7 @@ import { expect, it, vi } from "vitest";
 import { useOffreWidgetController } from "@/offre/composables/useOffreWidgetController";
 import { normalizeRuntimeWidgetPayload } from "@/offre/lib/payload";
 
-it("rechecks partial results up to three times and accepts an empty first result", async () => {
+it("shows each price batch, keeps expanded pages and accepts an empty first result", async () => {
   const firstRegionIds = Array.from({ length: 12 }, (_, index) => index + 1);
   const secondRegionIds = Array.from({ length: 7 }, (_, index) => index + 13);
   const emptyRegionIds = [20, 21];
@@ -22,6 +22,10 @@ it("rechecks partial results up to three times and accepts an empty first result
       timeframe: { fixed: ["2027-01-01", "2027-01-31"] }
     }
   });
+  let releaseFirst!: () => void;
+  let releaseSecond!: () => void;
+  const firstRetry = new Promise<void>(resolve => { releaseFirst = resolve; });
+  const secondRetry = new Promise<void>(resolve => { releaseSecond = resolve; });
   const requestedHotelIds: number[][] = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     if (url.endsWith("/ListDepartureLocations")) {
@@ -50,6 +54,8 @@ it("rechecks partial results up to three times and accepts an empty first result
       const ids = searchCriterias.arrivalLocations.map(({ id }) => Number(id));
       expect(searchCriterias.paging.pageSize).toBe(ids.length);
       requestedHotelIds.push(ids);
+      if (ids[0] === 1 && ids.length === 2) await firstRetry;
+      if (ids[0] === 2) await secondRetry;
       if (ids.includes(20)) {
         return Response.json({ result: { products: [{ hotel: { id: 20 }, offers: [] }] } });
       }
@@ -85,7 +91,9 @@ it("rechecks partial results up to three times and accepts an empty first result
       return () => h("div", [
         h("ul", widget.paginatedProducts.value.map((product) => h("li", String(product.hotel?.id)))),
         h("p", widget.productsListState.value.title),
-        widget.canLoadMore.value && h("button", { onClick: widget.handleLoadMore }, "Показать ещё"),
+        h("output", String(widget.mapProductsSource.value.length)),
+        widget.showMapSkeleton.value && h("span", "loading map"),
+        widget.canLoadMore.value && h("button", { disabled: widget.loadMorePending.value, onClick: widget.handleLoadMore }, widget.loadMoreButtonLabel.value),
         h("button", { onClick: () => widget.setActiveRegion("second") }, "Второй регион"),
         h("button", { "data-empty-region": "", onClick: () => widget.setActiveRegion("empty") }, "Пустой регион")
       ]);
@@ -97,11 +105,24 @@ it("rechecks partial results up to three times and accepts an empty first result
 
   try {
     app.mount(container);
-    await vi.waitFor(() => expect(visibleHotels()).toEqual([1, 2, 12, 11, 10]));
-    expect(requestedHotelIds).toEqual(firstRegionRequests);
-
+    const storedBatches = () => Object.keys(sessionStorage).filter(key => key.startsWith("offre-widget:products-batch-"));
+    await vi.waitFor(() => expect(visibleHotels()).toEqual([12, 11, 10, 9, 8]));
+    expect(requestedHotelIds).toEqual(firstRegionRequests.slice(0, 2));
+    expect(container.querySelector("output")?.textContent).toBe("10");
+    expect(container.textContent).not.toContain("loading map");
+    expect(container.querySelector("button")?.textContent).toBe("Показать ещё");
+    expect(storedBatches()).toHaveLength(0);
     container.querySelector("button")?.click();
     await nextTick();
+    expect(visibleHotels()).toEqual([12, 11, 10, 9, 8, 7, 6, 5, 4, 3]);
+
+    releaseFirst();
+    await vi.waitFor(() => expect(visibleHotels()).toEqual([1, 12, 11, 10, 9, 8, 7, 6, 5, 4]));
+    expect(container.querySelector("output")?.textContent).toBe("11");
+    expect(storedBatches()).toHaveLength(0);
+    releaseSecond();
+    await vi.waitFor(() => expect(storedBatches()).toHaveLength(1));
+    expect(container.querySelector("output")?.textContent).toBe("12");
     expect(visibleHotels()).toEqual([1, 2, 12, 11, 10, 9, 8, 7, 6, 5]);
     container.querySelector("button")?.click();
     await nextTick();

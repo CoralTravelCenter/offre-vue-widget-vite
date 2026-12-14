@@ -7,7 +7,7 @@
 ```mermaid
 flowchart LR
     Host["Хост-страница"]
-    Payload["JSON script<br/>data-offre-vue-test"]
+    Payload["JSON script<br/>data-offre-vue"]
     Entry["src/widget/entry.ts<br/>bootstrap / mount / unmount"]
     App["src/app/create-offre-widget-app.ts<br/>composition root"]
     Normalize["src/offre/lib/payload-*<br/>sanitize + normalize"]
@@ -32,10 +32,11 @@ flowchart LR
 
 Главный runtime-контракт:
 
-1. Хост кладёт сырой payload в `script[type="application/json"][data-offre-vue-test]`.
-2. `src/widget/entry.ts` находит script, санитизирует payload и управляет lifecycle.
-3. `src/app/create-offre-widget-app.ts` нормализует payload, выбирает бренд, создаёт QueryClient и Vue app.
-4. `useOffreWidgetController` связывает фильтры, запросы, кэш, пагинацию и persistence; `OffreWidgetRoot.vue` отображает полученный view model.
+1. В production хост размещает `script[type="application/json"][data-offre-vue]` в `#__next`. Загрузчик `loader.js` ждёт готовности хоста до 5 секунд и проверяет наличие маркера. При наличии маркера он загружает CSS и Vue, затем IIFE.
+2. В production `src/widget/entry.ts` отслеживает добавление конфигураций и откладывает монтирование до расстояния 1000 px от экрана. Методы `window.OffreWidget.mount`, `bootstrap` и `unmount` доступны для явного управления.
+3. В режиме `npm run dev:monkey` файл `src/monkey/dev.ts` импортирует `examples.html?raw`, вставляет примеры в `#monkey-app` один раз и явно вызывает `bootstrapOffreWidgets`. Маркер стенда — `data-offre-vue-test`. Если поле `brand` отсутствует, бренд определяется по домену.
+4. Для каждого экземпляра `src/app/create-offre-widget-app.ts` нормализует данные и создаёт Vue-приложение с собственным QueryClient. Контроллер разделяет предварительную загрузку фильтров и запуск поиска цен по видимости виджета.
+5. `useOffreWidgetController` связывает фильтры, запросы, кеш и пагинацию. `OffreWidgetRoot.vue` отображает результат.
 
 ## Границы модулей
 
@@ -47,7 +48,7 @@ flowchart TB
     Brands["src/brands<br/>theme definitions"]
     UI["src/components/ui<br/>base primitives"]
     Shared["src/lib<br/>shared utilities"]
-    Monkey["src/monkey + src/dev<br/>live-site dev harness"]
+    Monkey["src/monkey/examples.html?raw<br/>dev.ts"]
 
     Monkey --> Widget
     Widget --> App
@@ -146,10 +147,12 @@ sequenceDiagram
 
 ### Важная семантика
 
-- `useOffreProductsQuery.ts` отвечает за один фактический batch-запрос и его raw request state.
+- `useOffreProductsQuery.ts` объединяет результаты запросов цен. Одновременно выполняется до шести групп. При сортировке по цене для недостающих отелей возможно до трёх последовательных запросов на группу. Ошибка завершает поиск в этой группе.
+- `src/offre/api-client.ts` ограничивает отдельный запрос цен 15 секундами, запрос справочников — 10 секундами. Это не общий лимит на всю выборку.
+- `src/offre/query.ts` задаёт срок хранения в `sessionStorage` до часа для справочников и до 30 минут для цен. Время свежести данных задаётся отдельно.
 - `useOffreProductsCacheState.ts` предоставляет controller: он накапливает продукты между страницами/регионами и вычисляет fetch policy до подключения query state.
 - `useOffreProductsDataState.ts` — владелец products lifecycle: создаёт cache controller, затем query и явно соединяет их через `connectQueryState`; наружу лучше зависеть от этого фасада.
-- `regionProductsSource` ограничен видимыми отелями списка; `mapProductsSource` содержит продукты всей выбранной группы.
+- `regionProductsSource` содержит предложения региона до клиентской пагинации при сортировке по цене. `mapProductsSource` содержит продукты всей выбранной группы.
 - `partial` не равен `success` и не должен помечать все queried hotel ids как загруженные.
 
 ## UI-дерево
@@ -234,13 +237,14 @@ flowchart LR
 | Кэш продуктов и переходы между регионами | `useOffreProductsCacheState.ts` | `.helpers.ts`, `useOffreProductsDataState.ts` |
 | Pagination / load more | `useOffreWidgetListState.ts` | `useOffreRegionPagingState.ts`, `useOffreLoadMoreState.ts` |
 | Loading/error/partial/empty UI | `useOffreWidgetResultsState.ts` | `offre-widget-view.ts`, `OffreResultsStateNotice.vue` |
+| Сетки списка, карточки и скелетонов | `src/offre/components/results/_offer-layout.scss` | `OffreOffersList.scss`, `OffreOfferCard.scss` |
 | Карточка отеля | `OffreOfferCard.vue` | `useOffreOfferCardState.ts`, pricing/terms composables |
 | Тур/отель для карточки | `useHotelOfferQuery.ts` | `hotel-offer.ts`, `OffreTourTypeTabs.vue` |
 | Вся карта | `OffreMapView.vue` | map composables, `lib/offre-map.ts` |
 | Гостевой состав | `useOffreWidgetUiState.ts` | `.helpers.ts`, `OffreOfferGuestsControl.vue` |
 | Persistence | `useOffreWidgetSessionState.ts` | `offre-widget-root.ts`, `query.ts` |
 | Базовые UI-компоненты | `src/components/ui` | `components.json`, `src/lib/utils.ts` |
-| Live-site разработка | `src/monkey/dev.ts` | `src/dev/offre-payloads.ts`, `vite.config.ts` |
+| Live-site разработка | `src/monkey/dev.ts` | `src/monkey/examples.html`, `vite.config.ts` |
 
 ## Ключевые состояния и владельцы
 
@@ -262,7 +266,7 @@ flowchart LR
 ```text
 npm run typecheck   # TypeScript contract
 npm test             # unit/component regression suite
-npm run build       # production IIFE + CSS
+npm run build       # production IIFE + CSS, затем tests/widget-iife.mjs
 npm run dev:monkey  # smoke на живой хост-странице
 ```
 

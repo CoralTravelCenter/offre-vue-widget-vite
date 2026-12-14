@@ -28,31 +28,39 @@
 
 .offre-map-cluster-badge__price-range {
 	position: absolute;
-	top: 50%;
-	left: calc(100% + 3px);
+	bottom: calc(100% + 4px);
+	left: 50%;
 	z-index: 30;
 	display: grid;
 	gap: 2px;
-	padding: 8px 10px;
+	padding: 6px 10px;
 	border: 1px solid var(--brand-border);
-	border-radius: 12px;
-	background: color-mix(in srgb, var(--brand-card) 95%, transparent);
+	border-radius: 8px;
+	background: var(--brand-card);
 	box-shadow: var(--brand-shadow-popover);
-	backdrop-filter: blur(10px);
 	white-space: nowrap;
 	pointer-events: none;
 	opacity: 0;
-	transform: translate(-6px, -50%);
+	transform: translate(-50%, 6px);
 	transition: opacity 0.15s ease, transform 0.15s ease;
 }
 
 .offre-map-cluster-badge:hover .offre-map-cluster-badge__price-range {
 	opacity: 1;
-	transform: translate(0, -50%);
+	transform: translate(-50%, 0);
 }
 
 .offre-map-cluster-badge__price-line {
-	font-size: 11px;
-	line-height: 15px;
+	display: flex;
+	align-items: baseline;
+	gap: 4px;
+	font-size: 12px;
+	line-height: 18px;
+	color: var(--brand-muted-foreground);
+}
+
+.offre-map-cluster-badge__price {
+	font-size: 14px;
+	font-weight: 600;
 	color: var(--brand-foreground);
 }

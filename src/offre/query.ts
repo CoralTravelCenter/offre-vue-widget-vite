@@ -1,12 +1,10 @@
 import { experimental_createQueryPersister, type AsyncStorage, type PersistedQuery } from "@tanstack/query-persist-client-core";
-import type { B2CHotelSearchCriterias, B2CPriceSearchCriterias, OffreProductsBatchResult } from "@/offre/api";
+import type { B2CHotelSearchCriterias, B2COffer, B2CPriceSearchCriterias, OffreProductsBatchResult } from "@/offre/api";
 import { classifyB2CApiFailure, hotelPriceSearchList } from "@/offre/api";
 import { stableStringify } from "@/lib/stable-stringify";
 import { getPriceSearchProducts } from "@/offre/lib/products-batch";
 
-const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
-const HOTEL_OFFER_MAX_ATTEMPTS = 3;
+const HOUR = 60 * 60_000;
 const OFFRE_QUERY_PERSISTENCE_BUSTER = "offre-widget-v1";
 const RETRYABLE_BOOTSTRAP_STATUSES = new Set([408, 502, 503, 504]);
 
@@ -23,27 +21,13 @@ export function shouldRetryOffreBootstrapQuery(failureCount: number, error: unkn
       && RETRYABLE_BOOTSTRAP_STATUSES.has(failure.status));
 }
 
+const cachePolicy = { staleTime: HOUR, gcTime: HOUR, persistMaxAge: HOUR } as const;
+
 export const offreQueryConfig = {
-  hotelsInfo: {
-    staleTime: 15 * MINUTE,
-    gcTime: HOUR,
-    persistMaxAge: HOUR
-  },
-  departures: {
-    staleTime: 30 * MINUTE,
-    gcTime: HOUR,
-    persistMaxAge: HOUR
-  },
-  hotelOffer: {
-    staleTime: 10 * MINUTE,
-    gcTime: 30 * MINUTE,
-    persistMaxAge: 30 * MINUTE
-  },
-  productsBatch: {
-    staleTime: 10 * MINUTE,
-    gcTime: 30 * MINUTE,
-    persistMaxAge: 30 * MINUTE
-  }
+  hotelsInfo: cachePolicy,
+  departures: cachePolicy,
+  hotelOffer: cachePolicy,
+  productsBatch: cachePolicy
 } as const;
 
 export const offreQueryKeys = {
@@ -54,8 +38,7 @@ export const offreQueryKeys = {
     return [
       "offre",
       "hotel-offer",
-      searchCriterias ? stableStringify(searchCriterias) : "idle",
-      HOTEL_OFFER_MAX_ATTEMPTS
+      searchCriterias ? stableStringify(searchCriterias) : "idle"
     ] as const;
   },
   hotelsInfo(hotelIds: Array<number | string>) {
@@ -77,21 +60,16 @@ export function createHotelOfferQueryOptions(criteria: B2CHotelSearchCriterias |
     staleTime: offreQueryConfig.hotelOffer.staleTime,
     gcTime: offreQueryConfig.hotelOffer.gcTime,
     retry: false,
+    persister: offreQueryPersisters.hotelOffer.persisterFn<B2COffer | null, ReturnType<typeof offreQueryKeys.hotelOffer>>,
     queryFn: async ({ signal }: { signal: AbortSignal }) => {
       if (!criteria) {
         return null;
       }
 
-      for (let attempt = 0; attempt < HOTEL_OFFER_MAX_ATTEMPTS; attempt += 1) {
-        signal.throwIfAborted();
-        const response = await hotelPriceSearchList(criteria, { signal });
-        const offer = getPriceSearchProducts(response.result)[0]?.offers?.[0];
-        if (offer) {
-          return offer;
-        }
-      }
-
-      return null;
+      signal.throwIfAborted();
+      const response = await hotelPriceSearchList(criteria, { signal });
+      signal.throwIfAborted();
+      return getPriceSearchProducts(response.result)[0]?.offers?.[0] ?? null;
     }
   };
 }
@@ -167,9 +145,10 @@ function createOffreQueryPersister(name: keyof typeof queryPrefixes, storage = c
   return experimental_createQueryPersister({
     storage,
     buster: OFFRE_QUERY_PERSISTENCE_BUSTER,
-    maxAge: offreQueryConfig[name].persistMaxAge,
+    // TanStack expires persisted data only when age > maxAge, while staleTime uses >=.
+    maxAge: offreQueryConfig[name].persistMaxAge - 1,
     prefix: queryPrefixes[name],
-    refetchOnRestore: !products,
+    refetchOnRestore: false,
     // TanStack evaluates its filters before fetching. Check the actual result at serialization.
     serialize: products ? query => {
       return isCompleteBatch(query) ? JSON.stringify(query) : "";

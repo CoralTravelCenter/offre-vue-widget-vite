@@ -186,6 +186,13 @@ function clearMountedScriptMarker(scriptElement: HTMLScriptElement) {
     scriptElement.removeAttribute(WIDGET_SCRIPT_INSTANCE_ATTR);
 }
 
+function restoreWidgetScript(root: HTMLElement, script: HTMLScriptElement) {
+    script.style.display = "";
+    // The host may have removed the config itself. Never insert it back in that case.
+    if (root.contains(script)) root.replaceWith(script);
+    else root.remove();
+}
+
 function cleanupMountedWidget(
     scriptElement: HTMLScriptElement,
     mountedWidget: BootstrappedOffreWidget,
@@ -193,8 +200,7 @@ function cleanupMountedWidget(
     const mountedWidgetsByInstanceId = getMountedWidgetsByInstanceId();
     mountedWidget.app.unmount();
     mountedWidget.queryClient.clear();
-    scriptElement.style.display = "";
-    mountedWidget.rootElement.replaceWith(scriptElement);
+    restoreWidgetScript(mountedWidget.rootElement, scriptElement);
     mountedWidgetsByScript.delete(scriptElement);
     mountedWidgetsByInstanceId.delete(mountedWidget.instanceId);
     clearMountedScriptMarker(scriptElement);
@@ -246,7 +252,7 @@ export function mountOffreWidgetFromScript(
             payload,
             rootElement,
             scriptElement,
-            unmount: () => unmountOffreWidget(scriptElement)
+            unmount: () => unmountOffreWidget(bootstrappedWidget)
         };
 
         mountedWidgetsByScript.set(scriptElement, bootstrappedWidget);
@@ -285,6 +291,9 @@ export function bootstrapOffreWidgets(root: ParentNode = document): Bootstrapped
 
 export function unmountOffreWidget(target: UnmountTarget): boolean {
     const scriptElement = resolveScriptElement(target);
+    if (!(target instanceof HTMLScriptElement) && mountedWidgetsByScript.get(scriptElement) !== target) {
+        return false;
+    }
     const cancel = pendingMounts.get(scriptElement);
     if (cancel) {
         cancel();
@@ -354,8 +363,7 @@ function observeWidgetScripts() {
             observer.unobserve(rootElement);
             pendingMounts.delete(script);
             if (created) {
-                script.style.display = "";
-                rootElement.replaceWith(script);
+                restoreWidgetScript(rootElement, script);
             }
         });
         observer.observe(rootElement);
@@ -364,19 +372,34 @@ function observeWidgetScripts() {
     getWidgetScripts(host ?? document).forEach(register);
     if (!host) return;
 
-    const additions = new MutationObserver(records => {
+    function release(script: HTMLScriptElement) {
+        if (!script.isConnected && unmountOffreWidget(script)) {
+            discoveredScripts.delete(script);
+        }
+    }
+
+    const mutations = new MutationObserver(records => {
         for (const record of records) {
+            for (const node of record.removedNodes) {
+                // A move within the page also produces a removal record.
+                if (!(node instanceof Element) || node.isConnected) continue;
+                if (node instanceof HTMLScriptElement) {
+                    release(node);
+                } else if (node.childElementCount) {
+                    getWidgetScripts(node).forEach(release);
+                }
+            }
             for (const node of record.addedNodes) {
                 if (!(node instanceof Element) || !host.contains(node)) continue;
                 if (node instanceof HTMLScriptElement && node.matches(WIDGET_SELECTOR)) {
                     register(node);
-                } else if (node.childElementCount && !node.hasAttribute(WIDGET_ROOT_ATTR)) {
+                } else if (node.childElementCount) {
                     getWidgetScripts(node).forEach(register);
                 }
             }
         }
     });
-    additions.observe(host, { childList: true, subtree: true });
+    mutations.observe(host, { childList: true, subtree: true });
 }
 
 if (typeof window !== "undefined") {

@@ -17,8 +17,6 @@ interface B2CApiEndpoint {
 }
 
 const B2C_ENDPOINT_PREFIX = "/endpoints";
-const BOOTSTRAP_TIMEOUT_MS = 10_000;
-export const PRICE_SEARCH_TIMEOUT_MS = 15_000;
 const B2C_ENDPOINTS = {
   listDepartureLocations: {
     method: "POST",
@@ -82,55 +80,6 @@ export function logOffreDebug(message: string, details: Record<string, unknown>)
   console.info(`OffreWidget: ${message} ${JSON.stringify(details)}`);
 }
 
-function createAbortReason(name: "AbortError" | "TimeoutError", message: string) {
-  if (typeof DOMException === "function") {
-    return new DOMException(message, name);
-  }
-
-  const error = new Error(message);
-  error.name = name;
-  return error;
-}
-
-function createRequestSignal(sourceSignal: AbortSignal | undefined, timeoutMs: number | undefined) {
-  if (!timeoutMs || timeoutMs <= 0) {
-    return {
-      signal: sourceSignal,
-      didTimeout: () => false,
-      dispose: () => undefined
-    };
-  }
-
-  const controller = new AbortController();
-  let timedOut = false;
-  let timeoutId: ReturnType<typeof setTimeout> | undefined;
-
-  const abortFromSource = () => {
-    controller.abort(createAbortReason("AbortError", "B2C API request was aborted"));
-  };
-
-  if (sourceSignal?.aborted) {
-    abortFromSource();
-  } else {
-    sourceSignal?.addEventListener("abort", abortFromSource, { once: true });
-    timeoutId = setTimeout(() => {
-      timedOut = true;
-      controller.abort(createAbortReason("TimeoutError", `B2C API request exceeded ${timeoutMs} ms`));
-    }, timeoutMs);
-  }
-
-  return {
-    signal: controller.signal,
-    didTimeout: () => timedOut,
-    dispose() {
-      if (timeoutId !== undefined) {
-        clearTimeout(timeoutId);
-      }
-      sourceSignal?.removeEventListener("abort", abortFromSource);
-    }
-  };
-}
-
 export function classifyB2CApiFailure(error: unknown): B2CApiFailure {
   if (error && typeof error === "object") {
     const candidate = error as { kind?: unknown; name?: unknown; status?: unknown };
@@ -187,6 +136,59 @@ async function fetchJson<TResponse>(url: string, init?: RequestInit) {
   }
 }
 
+interface PendingRequest {
+  controller: AbortController;
+  consumers: Set<(result: PromiseSettledResult<unknown>) => void>;
+}
+
+const pendingRequests = new Map<string, PendingRequest>();
+
+function sharedFetchJson<T>(url: string, method: HttpMethod, body: string | undefined, signal?: AbortSignal) {
+  signal?.throwIfAborted();
+  const key = JSON.stringify([method, url, body]);
+  let request = pendingRequests.get(key);
+  if (!request) {
+    const controller = new AbortController();
+    const consumers: PendingRequest["consumers"] = new Set();
+    request = { controller, consumers };
+    pendingRequests.set(key, request);
+
+    const finish = (result: PromiseSettledResult<unknown>) => {
+      // A replacement may already be running after the last consumer cancelled.
+      if (pendingRequests.get(key) === request) pendingRequests.delete(key);
+      for (const complete of consumers) complete(result);
+    };
+    fetchJson<T>(url, {
+      method,
+      signal: controller.signal,
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body
+    }).then(
+      value => finish({ status: "fulfilled", value }),
+      reason => finish({ status: "rejected", reason })
+    );
+  }
+
+  const { controller, consumers } = request;
+  return new Promise<T>((resolve, reject) => {
+    const complete = (result: PromiseSettledResult<unknown>) => {
+      signal?.removeEventListener("abort", cancel);
+      if (result.status === "fulfilled") resolve(result.value as T);
+      else reject(result.reason);
+    };
+    const cancel = () => {
+      consumers.delete(complete);
+      reject(signal?.reason);
+      if (!consumers.size) {
+        pendingRequests.delete(key);
+        controller.abort();
+      }
+    };
+    consumers.add(complete);
+    signal?.addEventListener("abort", cancel, { once: true });
+  });
+}
+
 async function consultB2CApi<TResult>(
   endpoint: B2CApiEndpoint,
   params?: Record<string, unknown>,
@@ -194,22 +196,13 @@ async function consultB2CApi<TResult>(
 ) {
   const url = resolveEndpointUrl(endpoint);
   const startedAt = getOffrePerformanceNow();
-  const requestSignal = createRequestSignal(options.signal, options.timeoutMs);
 
   try {
-    const response = endpoint.method === "GET"
-      ? await fetchJson<B2CApiResponse<TResult>>(
-        `${url}${params ? `?${new URLSearchParams(params as Record<string, string>).toString()}` : ""}`,
-        { signal: requestSignal.signal }
-      )
-      : await fetchJson<B2CApiResponse<TResult>>(url, {
-        method: endpoint.method,
-        signal: requestSignal.signal,
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(params ?? {})
-      });
+    const query = endpoint.method === "GET" && params
+      ? `?${new URLSearchParams(params as Record<string, string>)}`
+      : "";
+    const body = endpoint.method === "POST" ? JSON.stringify(params ?? {}) : undefined;
+    const response = await sharedFetchJson<B2CApiResponse<TResult>>(url + query, endpoint.method, body, options.signal);
 
     logOffreDebug("B2C API timing", {
       endpoint: endpoint.path,
@@ -222,11 +215,9 @@ async function consultB2CApi<TResult>(
 
     return response;
   } catch (error) {
-    const normalizedError = requestSignal.didTimeout()
-      ? createAbortReason("TimeoutError", `B2C API request exceeded ${options.timeoutMs} ms`)
-      : options.signal?.aborted
-        ? createAbortReason("AbortError", "B2C API request was aborted")
-        : error;
+    const normalizedError = options.signal?.aborted
+      ? new DOMException("B2C API request was aborted", "AbortError")
+      : error;
     const failure = classifyB2CApiFailure(normalizedError);
 
     logOffreDebug("B2C API failure", {
@@ -238,8 +229,6 @@ async function consultB2CApi<TResult>(
     });
 
     throw normalizedError;
-  } finally {
-    requestSignal.dispose();
   }
 }
 
@@ -247,7 +236,7 @@ export async function listDepartureLocations(options: B2CApiRequestOptions = {})
   return consultB2CApi<B2CListDepartureLocationsResult>(
     B2C_ENDPOINTS.listDepartureLocations,
     undefined,
-    { ...options, timeoutMs: options.timeoutMs ?? BOOTSTRAP_TIMEOUT_MS }
+    options
   );
 }
 
@@ -259,7 +248,7 @@ export async function listHotelsInfo(
   return consultB2CApi<B2CHotelsInfoResult>(
     B2C_ENDPOINTS.listHotelsInfo,
     { hotelIds, imageSizes },
-    { ...options, timeoutMs: options.timeoutMs ?? BOOTSTRAP_TIMEOUT_MS }
+    options
   );
 }
 
@@ -270,7 +259,7 @@ export async function packagePriceSearchList(
   return consultB2CApi<B2CPriceSearchResult>(
     B2C_ENDPOINTS.packagePriceSearchList,
     { searchCriterias },
-    { ...options, timeoutMs: options.timeoutMs ?? PRICE_SEARCH_TIMEOUT_MS }
+    options
   );
 }
 
@@ -281,6 +270,6 @@ export async function hotelPriceSearchList(
   return consultB2CApi<B2CPriceSearchResult>(
     B2C_ENDPOINTS.hotelPriceSearchList,
     { searchCriterias },
-    { ...options, timeoutMs: options.timeoutMs ?? PRICE_SEARCH_TIMEOUT_MS }
+    options
   );
 }

@@ -1,18 +1,18 @@
+@use "../offer-layout";
+
 .offre-offer-card-skeleton {
 	--offre-skeleton-fill: var(--brand-skeleton-base, color-mix(in srgb, var(--brand-foreground) 10%, transparent));
-	display: flex;
-	flex-direction: column;
-	height: 100%;
-	overflow: visible;
-	border: 1px solid var(--brand-border);
-	border-radius: var(--brand-radius-card);
-	background: var(--brand-card);
-	padding: 8px;
+	@include offer-layout.offer-card(var(--offre-space-2), start, 16px);
 
 	&__media {
 		position: relative;
 		overflow: hidden;
 		border-radius: var(--brand-radius-media);
+	}
+
+	.offre-theme--sunmar &__media {
+		margin: calc(-1 * var(--offer-card-padding)) calc(-1 * var(--offer-card-padding)) 0;
+		border-radius: var(--brand-radius-card) var(--brand-radius-card) 0 0;
 	}
 
 	&__image {
@@ -290,12 +290,7 @@
 		}
 	}
 
-	@media (min-width: 1024px) {
-		display: grid;
-		grid-template-columns: 240px minmax(0, 1fr) 320px;
-		align-items: start;
-		gap: 16px;
-
+	@include offer-layout.horizontal-card {
 		&__body {
 			padding: 0;
 		}
@@ -364,9 +359,7 @@
 		}
 	}
 
-	@media (min-width: 1280px) {
-		grid-template-columns: 300px minmax(0, 1fr) 300px;
-
+	@include offer-layout.horizontal-card(1280px) {
 		&__media,
 		&__image {
 			min-height: var(--brand-offer-card-media-height-xl);

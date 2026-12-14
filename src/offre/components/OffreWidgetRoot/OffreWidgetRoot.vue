@@ -47,7 +47,7 @@ const {
 	viewMode,
 	hotelRuntimeById,
 	productsPartial,
-	productsFetching,
+	loadMorePending,
 	regionProductsSource,
 	mapProductsSource,
 	productReferenceSource,
@@ -186,11 +186,11 @@ const {
 								variant="default"
 								size="brand"
 								class="offre-widget__load-more-button min-w-[180px] disabled:opacity-100"
-								:disabled="productsFetching"
+								:disabled="loadMorePending"
 								@click="handleLoadMore"
 						>
 							<LoaderCircle
-								v-if="productsFetching"
+								v-if="loadMorePending"
 								data-icon="inline-start"
 								class="animate-spin"
 							/>

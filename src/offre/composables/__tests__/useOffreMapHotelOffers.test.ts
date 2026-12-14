@@ -155,14 +155,15 @@ describe("useOffreMapHotelOffers", () => {
     expect(mocks.hotelPriceSearchList).toHaveBeenCalledTimes(1);
   });
 
-  it("restores a list offer from session storage with a new query client", async () => {
+  it.each(["map", "list"])("restores a %s offer in the other view with a new query client", async firstView => {
     mocks.hotelPriceSearchList.mockResolvedValue({
       result: { products: [{ offers: [createOffer()] }] }
     });
     const first = setupMapAndList();
-    first.listEnabled.value = true;
+    if (firstView === "map") first.map.mapOfferMode.value = "hotel";
+    else first.listEnabled.value = true;
     await vi.waitFor(() => {
-      expect(first.list.hotelOffer.value).toEqual(createOffer());
+      expect(firstView === "map" ? first.map.hotelOffersByHotelId.value.get("101") : first.list.hotelOffer.value).toEqual(createOffer());
       expect(Object.keys(sessionStorage)).toEqual([
         expect.stringContaining("offre-widget:hotel-offer")
       ]);
@@ -173,8 +174,13 @@ describe("useOffreMapHotelOffers", () => {
     queryClient = new QueryClient();
     scope = effectScope();
     const restored = setupMapAndList();
-    restored.listEnabled.value = true;
-    await vi.waitFor(() => expect(restored.list.hotelOffer.value).toEqual(createOffer()));
+    if (firstView === "map") {
+      restored.listEnabled.value = true;
+      await vi.waitFor(() => expect(restored.list.hotelOffer.value).toEqual(createOffer()));
+    } else {
+      restored.map.mapOfferMode.value = "hotel";
+      await vi.waitFor(() => expect(restored.map.hotelOffersByHotelId.value.get("101")).toEqual(createOffer()));
+    }
     expect(mocks.hotelPriceSearchList).toHaveBeenCalledTimes(1);
   });
 
@@ -251,7 +257,7 @@ describe("useOffreMapHotelOffers", () => {
     const requestedLocations = mocks.hotelPriceSearchList.mock.calls.map(([criteria]) => {
       return criteria.arrivalLocations[0].id;
     });
-    expect(requestedLocations.sort()).toEqual(["loc-101", "loc-202", "loc-303", "loc-303", "loc-303"]);
+    expect(requestedLocations.sort()).toEqual(["loc-101", "loc-202", "loc-303"]);
   });
 
   it("resolves hotels without search criteria without sending a request", async () => {

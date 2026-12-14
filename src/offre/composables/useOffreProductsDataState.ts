@@ -2,6 +2,7 @@ import { computed, toValue, type MaybeRefOrGetter } from "vue";
 import type { B2CHotelInfo, B2CLocation } from "@/offre/api";
 import type { NormalizedOffreWidgetOptions } from "@/offre/lib/payload";
 import { useOffreProductsCacheController } from "@/offre/composables/useOffreProductsCacheState";
+import { mergeCachedProducts } from "@/offre/composables/useOffreProductsCacheState.helpers";
 import { useOffreProductsQuery } from "@/offre/composables/useOffreProductsQuery";
 import { resolveProductsQueryMode } from "@/offre/composables/useOffreProductsQuery.helpers";
 import type { OffreHotelRuntimeEntry } from "@/offre/types";
@@ -58,11 +59,20 @@ export function useOffreProductsDataState(params: {
     productsFetchingSource: productsQueryState.productsFetching
   });
 
+  // Overlay the current search without marking hotels or regions as fetched.
+  const { preview } = productsQueryState;
+  const regionProductsSource = computed(() => mergeCachedProducts(
+    cacheState.regionProductsSource.value, preview.value?.products ?? []
+  ));
+  const mapProductsSource = computed(() => mergeCachedProducts(
+    cacheState.mapProductsSource.value, preview.value?.products ?? []
+  ));
+
   return {
     ...productsQueryState,
-    regionProductsSource: cacheState.regionProductsSource,
-    mapProductsSource: cacheState.mapProductsSource,
-    productReferenceSource: cacheState.productReferenceSource,
+    regionProductsSource,
+    mapProductsSource,
+    productReferenceSource: computed(() => preview.value?.reference ?? cacheState.productReferenceSource.value),
     effectiveRequestState: cacheState.effectiveRequestState,
     effectiveProductsError: cacheState.effectiveProductsError,
     effectiveNoMatchedProducts: cacheState.effectiveNoMatchedProducts,

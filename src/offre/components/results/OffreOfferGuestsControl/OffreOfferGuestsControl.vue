@@ -187,7 +187,7 @@ function resetToInitial() {
 </script>
 
 <template>
-	<Popover v-model:open="isOpen">
+	<Popover v-model:open="isOpen" modal>
 		<PopoverTrigger as-child>
 			<Button
 				type="button"

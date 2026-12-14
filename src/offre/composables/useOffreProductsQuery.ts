@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/vue-query";
-import { computed, toValue, type MaybeRefOrGetter } from "vue";
+import { computed, shallowRef, watch, toValue, type MaybeRefOrGetter } from "vue";
 import {
   classifyB2CApiFailure,
   hotelPriceSearchList,
@@ -18,7 +18,6 @@ import { aggregateProductsBatch, getPriceSearchProducts } from "@/offre/lib/prod
 import { buildOffreProductQueries } from "@/offre/lib/search-criterias";
 import { createArrivalLocationKey } from "@/offre/lib/search-criterias-helpers";
 import { offreQueryConfig, offreQueryKeys, offreQueryPersisters } from "@/offre/query";
-import { runConcurrentTasks } from "@/lib/concurrency";
 import {
   buildProductsQueryDescriptorsDebugPayload,
   buildProductsQueryTimingDebugPayload,
@@ -33,7 +32,6 @@ import {
   OFFRE_PERFORMANCE_MARKS
 } from "@/lib/offre-performance";
 
-const PRODUCTS_QUERY_CONCURRENCY = 6;
 const MAX_PRICE_SEARCH_ATTEMPTS = 3;
 
 function isAbortError(error: unknown) {
@@ -42,6 +40,7 @@ function isAbortError(error: unknown) {
 
 async function runOffreProductsBatchQuery(params: {
   signal: AbortSignal;
+  onProgress: (payload: OffreProductsBatchResult["payload"]) => void;
   queryMode: OffreProductsQueryMode;
   productQueryDescriptors: ReturnType<typeof buildOffreProductQueries>;
   options: NormalizedOffreWidgetOptions;
@@ -79,11 +78,24 @@ async function runOffreProductsBatchQuery(params: {
   const primaryStartedAt = getOffrePerformanceNow();
   let primaryFinishedAt = primaryStartedAt;
 
-  async function searchGroupPrices(descriptor: (typeof params.productQueryDescriptors)[number]) {
-    const responses: Array<PromiseSettledResult<Awaited<ReturnType<typeof searchPrices>>>> = [];
+  const groups = params.productQueryDescriptors;
+  const responses: Array<PromiseSettledResult<Awaited<ReturnType<typeof searchPrices>>>> = [];
+  let activeGroups = groups.length;
+
+  function aggregate() {
+    return aggregateProductsBatch({
+      responses: responses.filter(Boolean),
+      options: params.options,
+      hotelOrderById: params.hotelOrderById
+    });
+  }
+
+  async function searchGroupPrices(descriptor: (typeof groups)[number], index: number) {
     let { hotels, searchCriterias } = descriptor;
 
     for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      // Preserve attempt and group order regardless of network timing.
+      const slot = attempt * groups.length + index;
       let response: Awaited<ReturnType<typeof searchPrices>>;
       try {
         response = await searchPrices(descriptor.onlyhotel, searchCriterias);
@@ -91,7 +103,7 @@ async function runOffreProductsBatchQuery(params: {
         if (isAbortError(error)) {
           throw error;
         }
-        responses.push({ status: "rejected", reason: error });
+        responses[slot] = { status: "rejected", reason: error };
         break;
       } finally {
         if (attempt === 0) {
@@ -99,21 +111,20 @@ async function runOffreProductsBatchQuery(params: {
         }
       }
 
-      responses.push({ status: "fulfilled", value: response });
-      if (attempt + 1 === maxAttempts) {
-        break;
-      }
-
+      params.signal.throwIfAborted();
+      responses[slot] = { status: "fulfilled", value: response };
       const products = getPriceSearchProducts(response.result);
-      if (attempt === 0 && products.length === 0) {
-        break;
-      }
+      if (attempt === 0 && products.length === 0) break;
 
       const returnedHotelIds = new Set(products.map((product) => {
         return String(product.hotel?.id ?? "").trim();
       }));
       hotels = hotels.filter(({ hotelId }) => !returnedHotelIds.has(hotelId));
-      if (hotels.length === 0) {
+      const retryMissing = attempt + 1 < maxAttempts && hotels.length > 0;
+      if (params.options.sortBy === "price" && products.length && (retryMissing || activeGroups > 1)) {
+        params.onProgress(aggregate().payload);
+      }
+      if (!retryMissing) {
         break;
       }
 
@@ -129,23 +140,12 @@ async function runOffreProductsBatchQuery(params: {
       };
     }
 
-    return responses;
+    activeGroups -= 1;
   }
 
-  const responsesByGroup = await runConcurrentTasks(
-    params.productQueryDescriptors.map((descriptor) => () => searchGroupPrices(descriptor)),
-    PRODUCTS_QUERY_CONCURRENCY
-  );
-  // Keep the merge order stable even when groups complete in a different order.
-  const responses = Array.from({ length: maxAttempts }, (_, attempt) => {
-    return responsesByGroup.flatMap((group) => group[attempt] ? [group[attempt]] : []);
-  }).flat();
-
-  const batchResult = aggregateProductsBatch({
-    responses,
-    options: params.options,
-    hotelOrderById: params.hotelOrderById
-  });
+  await Promise.all(groups.map(searchGroupPrices));
+  params.signal.throwIfAborted();
+  const batchResult = aggregate();
 
   if (debugRequests) {
     logOffreDebug(
@@ -174,7 +174,6 @@ async function runOffreProductsBatchQuery(params: {
     resultProducts: batchResult.payload.products.length
   });
 
-  params.signal.throwIfAborted();
   if (batchResult.meta.requestState === "error") {
     throw responses.find(response => response.status === "rejected")?.reason ?? new Error("All price searches failed");
   }
@@ -246,6 +245,8 @@ export function useOffreProductsQuery(params: {
       && productQueryDescriptors.value.length > 0;
   });
 
+  // Only the final batch goes through TanStack Query and its persister.
+  const preview = shallowRef<OffreProductsBatchResult["payload"]>();
   const productsQuery = useQuery<OffreProductsBatchResult>({
     queryKey: productQueryKey,
     enabled: queryEnabled,
@@ -256,7 +257,9 @@ export function useOffreProductsQuery(params: {
     retry: false,
     persister: offreQueryPersisters.productsBatch.persisterFn,
     queryFn: async ({ signal }) => {
+      preview.value = undefined;
       return runOffreProductsBatchQuery({
+        onProgress: payload => { preview.value = payload; },
         signal,
         queryMode: toValue(params.queryModeSource),
         productQueryDescriptors: productQueryDescriptors.value,
@@ -266,7 +269,15 @@ export function useOffreProductsQuery(params: {
     }
   });
 
+  watch(() => productsQuery.isFetching.value, fetching => {
+    if (!fetching) preview.value = undefined;
+  });
+  watch(() => JSON.stringify(productQueryKey.value), () => {
+    preview.value = undefined;
+  }, { flush: "sync" });
+
   return {
+    preview,
     productsQuery,
     queriedHotelIds,
     productsList,

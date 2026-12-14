@@ -35,7 +35,6 @@
 - `VITE_YMAPS_API_KEY` — ключ Yandex Maps для map-view
 - `VITE_MONKEY_MATCH` — список масок страниц для userscript через запятую
 - `VITE_MONKEY_TARGET` — CSS-селектор контейнера для dev-userscript, по умолчанию `#__next > div`
-- `VITE_MONKEY_BRAND` — бренд userscript-стенда, по умолчанию `coral`. Для Sunmar укажите `sunmar`.
 
 ## Как виджет монтируется
 
@@ -65,8 +64,8 @@ Payload передаётся через JSON-скрипт:
 
 - [src/widget/types.ts](./src/widget/types.ts) — контракт payload виджета.
 - [src/offre/lib/payload.ts](./src/offre/lib/payload.ts) — sanitize/normalize helpers для payload, `options` и `hotels`, плюс сборка runtime payload.
-- [src/dev/offre-payloads.ts](./src/dev/offre-payloads.ts) — основной мок payload для userscript dev-режима; здесь лежат данные, из которых собирается JSON-скрипт виджета.
-- [src/monkey/dev.ts](./src/monkey/dev.ts) — вставляет моковый JSON-скрипт в userscript-режиме на живом сайте.
+- [src/monkey/examples.html](./src/monkey/examples.html) — разметка стенда и примеры конфигураций для `npm run dev:monkey`. Для нового виджета добавьте блок `<script type="application/json" data-offre-vue-test>` с валидным JSON. Без поля `brand` виджет определяет бренд по домену страницы.
+- [src/monkey/dev.ts](./src/monkey/dev.ts) — импортирует HTML через `?raw`, вставляет его в контейнер на странице и запускает виджеты.
 
 ### UI слой
 

@@ -136,6 +136,25 @@ describe("widget entry lifecycle", () => {
     expect(document.body.contains(scriptElement)).toBe(true);
   });
 
+  it("ignores stale handles after the same script has been mounted again", async () => {
+    document.body.innerHTML = '<script type="application/json" data-offre-vue-test>{}</script>';
+    vi.resetModules();
+    const { bootstrapOffreWidgets, unmountOffreWidget } = await import("./entry");
+    const [previous] = bootstrapOffreWidgets();
+    previous.rootElement.remove();
+    expect(previous.unmount()).toBe(true);
+    expect(previous.app.unmount).toHaveBeenCalledTimes(1);
+    expect(previous.queryClient.clear).toHaveBeenCalledTimes(1);
+
+    document.body.append(previous.rootElement);
+    const [current] = bootstrapOffreWidgets();
+    expect(current).not.toBe(previous);
+    expect(previous.unmount()).toBe(false);
+    expect(unmountOffreWidget(previous)).toBe(false);
+    expect(current.app.unmount).not.toHaveBeenCalled();
+    expect(current.unmount()).toBe(true);
+  });
+
   it("unmounts by script element, restores the script node and clears mount markers", async () => {
     document.body.innerHTML = `
       <div id="host">

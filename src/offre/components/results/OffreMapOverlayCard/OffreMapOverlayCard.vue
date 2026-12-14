@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import OffrePriceLabel from "@/offre/components/results/OffrePriceLabel.vue";
 import {LoaderCircle, StarIcon} from "lucide-vue-next";
 import OffreOfferTerms from "@/offre/components/results/OffreOfferTerms/OffreOfferTerms.vue";
 import type {OffreMapOverlayModel} from "@/offre/lib/offre-map";
@@ -125,7 +126,7 @@ function getStarClass(isFilled: boolean) {
 							v-else-if="model.point.currentPriceLabel"
 							class="offre-map-overlay-card__price"
 						>
-							{{ model.point.currentPriceLabel }}
+							<OffrePriceLabel :label="model.point.currentPriceLabel"/>
 						</div>
 						<div
 							v-if="model.point.currentPriceLabel && model.point.priceSuffix"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import OffrePriceLabel from "@/offre/components/results/OffrePriceLabel.vue";
 import {computed} from "vue";
 import mapMarkerDefault from "../icons/map-marker-default.svg";
 import mapMarkerElite from "../icons/map-marker-elite.svg";
@@ -58,7 +59,7 @@ const showPriceSkeleton = computed(() => Boolean(!props.isOpen && props.isLoadin
 			v-if="hasPriceLabel"
 			class="offre-map-marker__label"
 		>
-			{{ priceLabel }}
+			<OffrePriceLabel :label="priceLabel"/>
 		</span>
 
 		<Skeleton

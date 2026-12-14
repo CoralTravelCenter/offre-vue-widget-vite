@@ -8,16 +8,14 @@ import { normalizeWidgetOptions } from "@/offre/lib/payload";
 import type { OffreTourType } from "@/offre/types";
 
 it.each([
-  { name: "uses the offer from the second response", availableOn: 2, requests: 2 },
-  { name: "hides price and link after three empty responses", availableOn: null, requests: 3 }
-])("$name", async ({ availableOn, requests }) => {
-  let attempts = 0;
+  { name: "uses the first hotel offer", available: true },
+  { name: "hides price and link after one empty response", available: false }
+])("$name", async ({ available }) => {
   const fetchPrices = vi.fn(async () => {
-    attempts += 1;
     return Response.json({
       result: {
         products: [],
-        topProducts: attempts === availableOn
+        topProducts: available
           ? [{
             hotel: { id: 101 },
             offers: [{ price: { amount: 80000 }, link: { redirectionUrl: "/hotels/hotel-alpha" } }]
@@ -69,8 +67,8 @@ it.each([
 
     button("Только отель")?.click();
     await vi.waitFor(() => {
-      expect(fetchPrices).toHaveBeenCalledTimes(requests);
-      if (availableOn) {
+      expect(fetchPrices).toHaveBeenCalledTimes(1);
+      if (available) {
         expect(price()).toBe("80000₽");
         expect(bookingLink()?.getAttribute("href")).toContain("p=2");
       } else {
@@ -88,7 +86,7 @@ it.each([
     await nextTick();
     expect(price()).toBe("100000₽");
     expect(bookingLink()?.getAttribute("href")).toContain("p=1");
-    expect(fetchPrices).toHaveBeenCalledTimes(requests);
+    expect(fetchPrices).toHaveBeenCalledTimes(1);
   } finally {
     app.unmount();
     queryClient.clear();

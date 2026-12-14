@@ -120,11 +120,6 @@
 	color: var(--brand-primary-foreground);
 }
 
-.offre-offer-guests-control__child-age-toggle--collapsed:hover {
-	background: var(--brand-primary);
-	color: var(--brand-primary-foreground);
-}
-
 .offre-offer-guests-control__child-age-grid {
 	display: grid;
 	grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -152,9 +147,12 @@
 	color: var(--brand-guest-age-option-foreground, var(--brand-foreground));
 }
 
+.offre-offer-guests-control__child-age-toggle--collapsed:hover,
 .offre-offer-guests-control__child-age-option--default:hover {
-	background: var(--brand-primary);
-	color: #fff;
+	--button-hover-background: var(--brand-primary);
+	--button-hover-text: var(--brand-primary-foreground);
+	background: var(--button-hover-background);
+	color: var(--button-hover-text);
 }
 
 @media (min-width: 1024px) {

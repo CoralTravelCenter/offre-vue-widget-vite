@@ -18,7 +18,7 @@
   filter: brightness(0.95);
 }
 
-:global(.offre-cashback-popover__content) {
+:global(.offre-widget-host [data-slot="popover-content"].offre-cashback-popover__content) {
   width: min(var(--reka-popover-trigger-width), calc(100vw - 32px));
   max-width: calc(100vw - 32px);
   border: 0;

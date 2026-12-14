@@ -214,6 +214,7 @@ vi.mock("@/offre/composables/useOffreRegionPagingState", () => ({
 vi.mock("@/offre/composables/useOffreProductsQuery", () => ({
   useOffreProductsQuery: () => ({
     productsQuery: {},
+    preview: { value: undefined },
     queriedHotelIds: mocks.queriedHotelIds,
     productsList: mocks.productsList,
     productReference: mocks.productReference,
@@ -410,6 +411,7 @@ function resetState() {
   mocks.noMatchedProducts.value = false;
   mocks.productsPartial.value = false;
   mocks.productsError.value = false;
+  mocks.effectiveSearchOptions.value = mocks.options.value;
   mocks.productsFetching.value = false;
   mocks.productsInitialLoading.value = false;
   mocks.productsList.value = [];
@@ -585,15 +587,17 @@ describe("OffreWidgetRoot", () => {
   it.each([
     { canLoadMore: true, fetching: false, expectedClicks: 1 },
     { canLoadMore: true, fetching: true, expectedClicks: 0 },
+    { canLoadMore: true, fetching: true, expectedClicks: 1, background: true },
     { canLoadMore: false, fetching: true, expectedClicks: 0 },
     { canLoadMore: false, fetching: false, expectedClicks: 0 }
   ])("renders load more with canLoadMore=$canLoadMore and fetching=$fetching", async ({
-    canLoadMore, fetching, expectedClicks
+    canLoadMore, fetching, expectedClicks, background = false
   }) => {
     mocks.regionProductsSource.value = [{ hotel: { id: "101" } }];
     mocks.paginatedProducts.value = [{ hotel: { id: "101" } }];
     mocks.totalProducts.value = 8;
     mocks.canLoadMore.value = canLoadMore;
+    mocks.effectiveSearchOptions.value = { ...mocks.options.value, sortBy: background ? "price" : "source" };
     mocks.productsFetching.value = fetching;
     mocks.loadMoreSkeletonItems.value = fetching ? 3 : 0;
 
@@ -603,7 +607,7 @@ describe("OffreWidgetRoot", () => {
     expect(view.container.querySelector("[data-testid='offers-list']")).toBeTruthy();
     expect(Boolean(loadMoreButton)).toBe(canLoadMore || fetching);
     if (loadMoreButton) {
-      expect(loadMoreButton.disabled).toBe(fetching);
+      expect(loadMoreButton.disabled).toBe(fetching && !background);
     }
 
     loadMoreButton?.click();

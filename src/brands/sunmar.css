@@ -1,46 +1,161 @@
+/* Здесь задаются только отличия Sunmar от общей темы. */
 .offre-widget-host.offre-theme--sunmar {
-    --brand-background: #fff7f1;
-    --brand-foreground: #2a2421;
-    --brand-card-foreground: #2a2421;
-    --brand-popover-foreground: #2a2421;
-    --brand-primary: #ff6b00;
-    --brand-elite-primary: var(--brand-primary);
-    --brand-elite-primary-foreground: var(--brand-primary-foreground);
-    --brand-secondary: #fff1e6;
-    --brand-secondary-foreground: #2a2421;
-    --brand-muted: #fff7f1;
-    --brand-muted-foreground: #8a7267;
-    --brand-accent: #fff7f1;
-    --brand-accent-foreground: #ff6b00;
-    --brand-destructive: #e5484d;
-    --brand-border: rgba(75, 34, 0, 0.14);
-    --brand-border-popover-row: rgba(136, 71, 0, 0.1);
-    --brand-control-border: rgba(136, 71, 0, 0.16);
-    --brand-control-padding-x: 14px;
-    --brand-control-padding-y: 8px;
-    --brand-discount: #ff7a1a;
-    --brand-discount-fold: #d96a00;
-    --brand-exclusive: #ff6b00;
-    --brand-selected-surface: #fff1e6;
-    --brand-glow-bonus-soft: rgba(255, 107, 0, 0.16);
-    --brand-glow-bonus-strong: rgba(255, 107, 0, 0.28);
-    --brand-input: rgba(75, 34, 0, 0.14);
-    --brand-ring: color-mix(in srgb, #ff6b00 35%, transparent);
-    --brand-shadow-widget: 0 18px 44px rgba(136, 71, 0, 0.12);
-    --brand-shadow-popover: 0 18px 44px rgba(136, 71, 0, 0.12);
-    --brand-star: #ff9d00;
-    --brand-warning: #c96a00;
-    --brand-radius-shell: 28px;
-    --brand-radius-panel: 24px;
-    --brand-radius-control: 20px;
-    --brand-radius-badge: 16px;
-    --brand-radius-card: 24px;
-    --brand-radius-media: 20px;
-    --brand-radius-segment: 12px;
-    --brand-text-caption: 12px;
-    --brand-text-control: 12px;
-    --brand-text-price: 32px;
-    --brand-text-title: 24px;
-    --brand-leading-control: 16px;
-    --brand-leading-title: 30px;
+    --brand-primary: #061a3e;
+    --brand-discount: #d8242a;
+    --brand-button-hover: #051633;
+    --brand-button-focus-border: var(--brand-primary);
+    --brand-button-focus-text: #17478b;
+    --brand-button-pressed: #030f28;
+    --brand-accent: #f3f5f9;
+    --brand-accent-foreground: var(--brand-primary);
+    --brand-selected-surface: #e4eaf4;
+    --brand-ring: color-mix(in srgb, var(--brand-primary) 35%, transparent);
+    --brand-navigation-surface: #f5f5f8;
+}
+
+.offre-widget-host.offre-theme--sunmar .offre-widget__navigation {
+    :is(.offre-control-select__trigger, .offre-offer-guests-control__trigger, .offre-view-mode-switch) {
+        --button-hover-background: var(--brand-selected-surface);
+        --button-hover-border: transparent;
+        --button-focus-border: transparent;
+        background-color: var(--brand-card);
+        border-color: transparent;
+        border-radius: var(--brand-radius-button);
+        box-shadow: none;
+
+        @media (hover: hover) and (pointer: fine) {
+            &:hover:not(:disabled, [aria-disabled="true"]) {
+                background-color: var(--button-hover-background);
+            }
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--brand-primary);
+            outline-offset: 2px;
+        }
+    }
+
+    .offre-control-select__trigger svg {
+        color: var(--brand-primary);
+        opacity: 1;
+    }
+}
+
+.offre-widget-host.offre-theme--sunmar .offre-widget__load-more-panel {
+    background-color: var(--brand-navigation-surface);
+    border: none;
+    border-radius: 6px;
+}
+
+.offre-widget-host.offre-theme--sunmar :is(.offre-offer-card, .offre-offer-card-skeleton) {
+    --brand-radius-card: 6px;
+    --offer-card-padding: var(--offre-space-5);
+    padding: var(--offer-card-padding);
+    border: none;
+    background-color: var(--brand-navigation-surface);
+}
+
+.offre-widget-host.offre-theme--sunmar :is(.offre-offer-card__body, .offre-offer-card-skeleton__body) {
+    display: flex;
+    flex-direction: column;
+    padding-top: var(--offer-card-padding);
+}
+
+.offre-theme--sunmar :is(.offre-offer-card__meta, .offre-offer-card-skeleton__stars) {
+    order: -2;
+    min-height: 24px;
+    align-items: center;
+}
+
+.offre-theme--sunmar :is(.offre-offer-card__title-link, .offre-offer-card-skeleton__title) {
+    order: -1;
+}
+
+.offre-widget-host.offre-theme--sunmar .offre-offer-card__location {
+    max-width: 100%;
+}
+
+.offre-widget-host.offre-theme--sunmar .offre-offer-card-skeleton__stars {
+    margin: 0 0 var(--offre-space-2);
+}
+
+.offre-widget-host.offre-theme--sunmar .offre-offer-card-skeleton__location {
+    margin: var(--offre-space-2) 0 0;
+}
+
+.offre-widget-host.offre-theme--sunmar :is(
+    .offre-offer-pricing-panel__discount-badge,
+    .offre-offer-pricing-panel__loading-discount,
+    .offre-offer-card-skeleton__discount
+) {
+    right: 0;
+    height: 24px;
+    border-radius: 100px;
+}
+
+.offre-widget-host.offre-theme--sunmar .offre-offer-pricing-panel__discount-badge {
+    font-weight: 500;
+    white-space: nowrap;
+
+    &::after {
+        content: none;
+    }
+}
+
+.offre-widget-host.offre-theme--sunmar a:is(.offre-offer-pricing-panel__action, .offre-map-overlay-card__action) {
+    --button-hover-border: transparent;
+    height: 48px;
+    padding: 0 30px;
+    border-radius: 100px;
+    background-color: #0e2855;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 22px;
+
+    &.offre-map-overlay-card__action--desktop {
+        padding-inline: 16px;
+    }
+}
+
+.offre-widget-host.offre-theme--sunmar .region-tabs-nav__item {
+    height: var(--brand-control-height);
+    border: 0;
+    border-radius: calc(var(--brand-radius-chip) - var(--offre-space-2));
+
+    &.region-tabs-nav__item--selected {
+        box-shadow: none;
+        background-color: var(--brand-card);
+        color: var(--brand-primary);
+        font-weight: 600;
+    }
+
+    &.region-tabs-nav__item--default {
+        --button-hover-background: var(--brand-selected-surface);
+        background-color: transparent;
+    }
+}
+
+.offre-widget-host.offre-theme--sunmar .offre-tour-type-tabs {
+    --brand-radius-segment: 56px;
+    --segment-border: #e6e6e6;
+
+    .offre-tour-type-tabs__list {
+        height: var(--brand-control-height-compact);
+    }
+
+    .offre-tour-type-tabs__trigger {
+        --button-hover-background: var(--brand-accent);
+        border-color: var(--segment-border);
+        background-color: #fff;
+        color: #000000e0;
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 16px;
+        box-shadow: none;
+
+        &[data-state="on"] {
+            background-color: var(--segment-border);
+        }
+    }
 }

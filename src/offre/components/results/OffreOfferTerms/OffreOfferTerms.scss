@@ -2,7 +2,7 @@
 	display: flex;
 	flex-wrap: wrap;
 	align-items: baseline;
-	gap: 4px;
+	gap: 8px;
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -18,8 +18,8 @@
 }
 
 .offre-offer-terms__icon {
-	width: 16px;
-	height: 16px;
+	width: 1lh;
+	height: 1lh;
 	flex-shrink: 0;
 	object-fit: contain;
 	color: var(--brand-muted-foreground);

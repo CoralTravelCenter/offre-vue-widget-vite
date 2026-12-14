@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import OffrePriceLabel from "@/offre/components/results/OffrePriceLabel.vue";
 import {useDebounceFn} from "@vueuse/core";
+import {MapPinIcon} from "lucide-vue-next";
 import {ref, watch} from "vue";
 import OffreTourTypeTabs from "@/offre/components/results/OffreTourTypeTabs/OffreTourTypeTabs.vue";
 import type {OffreMapDisplayPoint} from "@/offre/lib/offre-map";
@@ -58,51 +60,29 @@ function getSidebarItemClass(hotelId: string) {
 <template>
 	<aside class="offre-map-sidebar">
 		<div class="offre-map-sidebar__top">
-			<div
+			<Skeleton
 				v-if="props.isLoadingBase"
-				class="offre-map-sidebar__header offre-map-sidebar__header--loading"
+				class="offre-map-sidebar__tabs-skeleton"
 				aria-hidden="true"
-			>
-				<div class="offre-map-sidebar__header-row">
-					<Skeleton class="offre-map-sidebar__header-title-skeleton"/>
-					<Skeleton class="offre-map-sidebar__header-count-skeleton"/>
-				</div>
-
-				<Skeleton class="offre-map-sidebar__tabs-skeleton"/>
-			</div>
-
-			<div
+			/>
+			<OffreTourTypeTabs
 				v-else
-				class="offre-map-sidebar__header"
-			>
-				<div class="offre-map-sidebar__header-row">
-					<div class="offre-map-sidebar__title">
-						Отели на карте
-					</div>
-					<div class="offre-map-sidebar__count">
-						<template v-if="isUpdatingPrices && mapOfferMode === 'hotel'">обновляем...</template>
-						<template v-else>{{ points.length }}</template>
-					</div>
-				</div>
-
-				<OffreTourTypeTabs
-					:model-value="mapOfferMode"
-					class="offre-map-sidebar__offer-mode"
-					size="compact"
-					@update:model-value="emit('update:mapOfferMode', $event)"
-				/>
-			</div>
+				:model-value="mapOfferMode"
+				class="offre-map-sidebar__offer-mode"
+				size="compact"
+				@update:model-value="emit('update:mapOfferMode', $event)"
+			/>
 
 			<Skeleton
 				v-if="props.isLoadingBase"
-				class="offre-map-sidebar__search-skeleton"
+				class="offre-map-sidebar__search-skeleton rounded-lg"
 				aria-hidden="true"
 			/>
 			<label
 				v-else
 				class="offre-map-sidebar__search"
 			>
-				<span class="offre-map-sidebar__search-shell">
+				<span class="offre-map-sidebar__search-shell rounded-lg">
 					<input
 						:value="localSearchQuery"
 						type="text"
@@ -125,11 +105,11 @@ function getSidebarItemClass(hotelId: string) {
 					>
 						<Skeleton class="offre-map-sidebar__skeleton-media"/>
 						<div class="offre-map-sidebar__skeleton-body">
+							<Skeleton class="offre-map-sidebar__skeleton-meta"/>
 							<div class="offre-map-sidebar__skeleton-title-group">
 								<Skeleton class="offre-map-sidebar__skeleton-title offre-map-sidebar__skeleton-title--primary"/>
 								<Skeleton class="offre-map-sidebar__skeleton-title offre-map-sidebar__skeleton-title--secondary"/>
 							</div>
-							<Skeleton class="offre-map-sidebar__skeleton-meta"/>
 							<Skeleton class="offre-map-sidebar__skeleton-price"/>
 						</div>
 					</div>
@@ -157,14 +137,15 @@ function getSidebarItemClass(hotelId: string) {
 					</div>
 
 					<div class="offre-map-sidebar__item-body">
-						<div class="offre-map-sidebar__item-title">
-							{{ point.hotelName }}
-						</div>
 						<div
 							v-if="point.locationLabel"
 							class="offre-map-sidebar__item-location"
 						>
-							{{ point.locationLabel }}
+							<MapPinIcon class="offre-map-sidebar__item-location-icon" aria-hidden="true"/>
+							<span class="truncate">{{ point.locationLabel }}</span>
+						</div>
+						<div class="offre-map-sidebar__item-title">
+							{{ point.hotelName }}
 						</div>
 						<div
 							v-if="point.isLoadingPrice"
@@ -176,7 +157,7 @@ function getSidebarItemClass(hotelId: string) {
 							v-else-if="point.currentPriceLabel"
 							class="offre-map-sidebar__item-price"
 						>
-							{{ point.currentPriceLabel }}
+							<OffrePriceLabel :label="point.currentPriceLabel"/>
 						</div>
 						<div
 							v-else-if="point.hasNoHotelOffer"
@@ -188,7 +169,7 @@ function getSidebarItemClass(hotelId: string) {
 				</button>
 
 				<div
-					v-if="!points.length"
+					v-if="!props.isLoadingBase && !points.length"
 					class="offre-map-sidebar__empty"
 				>
 					Ничего не найдено

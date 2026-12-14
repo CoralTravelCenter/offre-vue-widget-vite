@@ -6,6 +6,5 @@ export {
   listHotelsInfo,
   logOffreDebug,
   packagePriceSearchList,
-  PRICE_SEARCH_TIMEOUT_MS,
   shouldDebugOffreRequests
 } from "@/offre/api-client";

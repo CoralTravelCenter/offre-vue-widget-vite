@@ -1,7 +1,7 @@
-import type {BrandKey} from "@/brands/types";
-import type {WidgetPayload} from "@/widget/types";
+<div style="height: 50vh"></div>
 
-const devOffrePayloadBase: WidgetPayload = {
+<script type="application/json" data-offre-vue-test>
+{
     "options": {
         "theme": "default",
         "chartersOnly": true,
@@ -332,9 +332,13 @@ const devOffrePayloadBase: WidgetPayload = {
     }, {
         "id": 72919
     }, 25536, 46703, 7062, 24803, 6708, 2030, 25636, 50797, 58150, 12521, 1999, 28765, 34538, 56257, 9719, 35303, 35302, 2003, 2031, 42822, 73736, 73737, 2151, 2150, 2080, 63491, 2149, 2157, 43296, 50150, 2047, 2081, 14312, 26803, 36578, 22201, 6454, 1039, 51997, 9511, 4297, 2105, 10393, 9578, 23954, 36542, 2072, 22401, 2070, 1041, 2088, 1042, 2087, 19438, 11406, 26802, 31763, 64176, 1040, 2124, 1138, 46471, 46472, 26974, 18351, 2167, 9436, 27823, 23275, 58019, 63734, 36527, 74296]
-};
+}
+</script>
 
-const thailandVietnamOffrePayload: WidgetPayload = {
+<div style="height: 50vh"></div>
+
+<script type="application/json" data-offre-vue-test>
+{
     "options": {
         "chartersOnly": true,
         "groupBy": "countries",
@@ -437,8 +441,7 @@ const thailandVietnamOffrePayload: WidgetPayload = {
         "id": 78466,
         "usps": ["Отель 2025 года", "Своя пивоварня на пляже", "Три бассейна плюс детский"]
     }]
-};
-
-export function getDevOffrePayloads(brand: BrandKey): WidgetPayload[] {
-    return [devOffrePayloadBase, thailandVietnamOffrePayload].map((payload) => ({...payload, brand}));
 }
+</script>
+
+<div style="height: 100vh"></div>

@@ -44,10 +44,7 @@
 	gap: 10px;
 }
 
-.offre-map-overlay-card__content--mobile {
-	grid-template-columns: 112px minmax(0, 1fr);
-}
-
+.offre-map-overlay-card__content--mobile,
 .offre-map-overlay-card__content--desktop {
 	grid-template-columns: 112px minmax(0, 1fr);
 }

@@ -1,3 +1,5 @@
+@use "../offer-layout";
+
 .offre-offer-pricing-panel {
   margin-top: auto;
   display: flex;
@@ -9,7 +11,7 @@
   padding-top: var(--offre-space-2);
 }
 
-@media (min-width: 1024px) {
+@include offer-layout.horizontal-card {
   .offre-offer-pricing-panel {
     position: relative;
     margin-top: 0;
@@ -37,7 +39,7 @@
   gap: var(--offre-space-3);
 }
 
-@media (min-width: 1024px) {
+@include offer-layout.horizontal-card {
   .offre-offer-pricing-panel__tour-info {
     justify-content: flex-end;
   }
@@ -61,6 +63,12 @@
   color: var(--brand-muted-foreground);
   text-decoration-line: line-through;
   text-decoration-color: var(--brand-destructive);
+}
+
+@media (min-width: 768px) {
+  .offre-theme--sunmar .offre-offer-pricing-panel__caption:has(+ .offre-offer-pricing-panel__price-row) {
+    padding-top: var(--brand-leading-meta);
+  }
 }
 
 .offre-offer-pricing-panel__price-row {

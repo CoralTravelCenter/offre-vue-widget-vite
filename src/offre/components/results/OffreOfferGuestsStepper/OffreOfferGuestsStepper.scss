@@ -29,6 +29,8 @@
 }
 
 .offre-offer-guests-stepper__button:hover {
+	--button-hover-background: var(--brand-stepper-button-background);
+	--button-hover-text: var(--brand-primary);
 	background: var(--brand-stepper-button-background);
 	color: var(--brand-primary);
 }

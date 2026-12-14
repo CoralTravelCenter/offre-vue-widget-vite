@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   classifyB2CApiFailure,
+  hotelPriceSearchList,
   listDepartureLocations,
   listHotelsInfo,
   packagePriceSearchList
@@ -19,7 +20,7 @@ function createPendingFetch() {
   });
 }
 
-describe("B2C API client failures", () => {
+describe("B2C API client", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
@@ -43,49 +44,82 @@ describe("B2C API client failures", () => {
   });
 
   it.each([
-    ["departures", () => listDepartureLocations()],
-    ["hotels", () => listHotelsInfo([101])]
-  ] as const)("limits %s requests to ten seconds", async (_, start) => {
+    ["departures", (signal: AbortSignal) => listDepartureLocations({ signal })],
+    ["hotels", (signal: AbortSignal) => listHotelsInfo([101], undefined, { signal })],
+    ["packages", (signal: AbortSignal) => packagePriceSearchList({} as B2CPriceSearchCriterias, { signal })],
+    ["hotel prices", (signal: AbortSignal) => hotelPriceSearchList({} as B2CPriceSearchCriterias, { signal })]
+  ] as const)("keeps %s pending until the caller cancels", async (_, start) => {
     vi.useFakeTimers();
-    const fetchMock = createPendingFetch();
-    vi.stubGlobal("fetch", fetchMock);
-    const rejection = expect(start()).rejects.toMatchObject({ name: "TimeoutError" });
-    await vi.advanceTimersByTimeAsync(9_999);
-    expect(fetchMock.mock.calls[0][1]?.signal?.aborted).toBe(false);
-    await vi.advanceTimersByTimeAsync(1);
-    await rejection;
-  });
-
-  it("aborts price search when its timeout expires", async () => {
-    vi.useFakeTimers();
-    const fetchMock = createPendingFetch();
-    vi.stubGlobal("fetch", fetchMock);
-
-    const request = packagePriceSearchList({} as B2CPriceSearchCriterias, { timeoutMs: 25 });
-    const rejection = expect(request).rejects.toMatchObject({ name: "TimeoutError" });
-
-    await vi.advanceTimersByTimeAsync(25);
-    await rejection;
-
-    const requestSignal = fetchMock.mock.calls[0]?.[1]?.signal;
-    expect(requestSignal?.aborted).toBe(true);
-  });
-
-  it("preserves caller cancellation as an abort", async () => {
     const controller = new AbortController();
     const fetchMock = createPendingFetch();
     vi.stubGlobal("fetch", fetchMock);
-
-    const request = packagePriceSearchList({} as B2CPriceSearchCriterias, {
-      signal: controller.signal,
-      timeoutMs: 100
-    });
-    const rejection = expect(request).rejects.toMatchObject({ name: "AbortError" });
-
+    const rejection = expect(start(controller.signal)).rejects.toMatchObject({ name: "AbortError" });
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const transport = fetchMock.mock.calls[0][1]?.signal;
+    expect(transport?.aborted).toBe(false);
+    expect(controller.signal.aborted).toBe(false);
     controller.abort();
     await rejection;
-
+    expect(transport?.aborted).toBe(true);
     expect(classifyB2CApiFailure(controller.signal.reason)).toEqual({ kind: "abort" });
-    expect(fetchMock.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+  });
+
+  it("shares only concurrent requests with the same endpoint and body", async () => {
+    const fetchMock = vi.fn(async () => Response.json({ result: { products: [] } }));
+    vi.stubGlobal("fetch", fetchMock);
+    const criteria = {} as B2CPriceSearchCriterias;
+    await Promise.all([
+      listHotelsInfo([101]), listHotelsInfo([101]), listHotelsInfo([202]),
+      packagePriceSearchList(criteria), hotelPriceSearchList(criteria)
+    ]);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    await listHotelsInfo([101]);
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+  });
+
+  it("keeps the transport alive for the remaining consumer", async () => {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => Response.json({ result: { hotels: [] } }));
+    vi.stubGlobal("fetch", fetchMock);
+    const first = new AbortController();
+    const cancelled = listHotelsInfo([101], undefined, { signal: first.signal });
+    const remaining = listHotelsInfo([101]);
+    first.abort();
+    await expect(cancelled).rejects.toMatchObject({ name: "AbortError" });
+    await expect(remaining).resolves.toEqual({ result: { hotels: [] } });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][1].signal?.aborted).toBe(false);
+  });
+
+  it("aborts only after the last cancellation and preserves an immediate replacement", async () => {
+    const fetchMock = createPendingFetch();
+    vi.stubGlobal("fetch", fetchMock);
+    const controllers = [new AbortController(), new AbortController()];
+    const done = Promise.allSettled(controllers.map(({ signal }) => listDepartureLocations({ signal })));
+    const transport = fetchMock.mock.calls[0][1]?.signal;
+    controllers[0].abort();
+    expect(transport?.aborted).toBe(false);
+    controllers[1].abort();
+    expect(transport?.aborted).toBe(true);
+    const replacement = new AbortController();
+    const next = listDepartureLocations({ signal: replacement.signal });
+    await done;
+    const joined = listDepartureLocations({ signal: replacement.signal });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    replacement.abort();
+    await Promise.allSettled([next, joined]);
+  });
+
+  it("shares failures and allows a fresh retry", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 504 }))
+      .mockResolvedValueOnce(Response.json({ result: {} }));
+    vi.stubGlobal("fetch", fetchMock);
+    const results = await Promise.allSettled([listDepartureLocations(), listDepartureLocations()]);
+    for (const result of results) {
+      expect(result).toMatchObject({ status: "rejected", reason: { status: 504 } });
+    }
+    await expect(listDepartureLocations()).resolves.toEqual({ result: {} });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

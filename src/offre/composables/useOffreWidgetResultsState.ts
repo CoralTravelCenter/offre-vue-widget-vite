@@ -51,6 +51,7 @@ export function useOffreWidgetResultsState(params: OffreWidgetResultsStateParams
 
   const showMapSkeleton = computed(() => {
     return !toValue(params.isListPageModeSource)
+      && toValue(params.mapProductsCountSource) === 0
       && toValue(params.shouldFetchRegionProductsSource)
       && productsFetchPending.value;
   });

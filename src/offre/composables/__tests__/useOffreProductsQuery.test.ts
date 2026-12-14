@@ -70,7 +70,7 @@ vi.mock("@/offre/lib/search-criterias", () => ({
     mocks.descriptorsArgs = params;
 
     const groups = mocks.groupFirstTwoHotels
-      ? [params.hotels.slice(0, 2), params.hotels.slice(2)]
+      ? [params.hotels.slice(0, 2), ...params.hotels.slice(2).map(hotel => [hotel])]
       : params.hotels.map((hotel) => [hotel]);
 
     return groups.map((hotels) => ({
@@ -309,7 +309,7 @@ describe("useOffreProductsQuery", () => {
 
   it("retries missing hotels before another group's first request finishes", async () => {
     mocks.groupFirstTwoHotels = true;
-    createQueryState();
+    const { state } = createQueryState();
     const queryOptions = mocks.queryOptions as {
       queryFn: (context: { signal: AbortSignal }) => Promise<OffreProductsBatchResult>;
     };
@@ -337,12 +337,54 @@ describe("useOffreProductsQuery", () => {
     const request = queryOptions.queryFn({ signal: new AbortController().signal });
     try {
       await vi.waitFor(() => expect(requests).toEqual([["101", "202"], ["303"], ["202"]]));
+      expect(state.preview.value?.products.map(product => product.hotel?.id)).toEqual(["101", "202"]);
+      expect(state.productsList.value).toEqual([]);
     } finally {
       resolveSlowGroup({ result: { products: [] } });
     }
     const result = await request;
     expect(result.payload.products.map((product) => product.hotel?.id)).toEqual(["101", "202"]);
     expect(result.meta.queryCount).toBe(3);
+  });
+
+  it("starts all groups together and retries only the missing hotel", async () => {
+    mocks.groupFirstTwoHotels = true;
+    const { hotels, pageSize } = createQueryState();
+    hotels.value = Array.from({ length: 9 }, (_, i) => createHotel(String(101 + i)));
+    pageSize.value = hotels.value.length;
+    const { queryFn } = mocks.queryOptions as {
+      queryFn: (context: { signal: AbortSignal }) => Promise<OffreProductsBatchResult>;
+    };
+    let finish!: () => void;
+    const pending = new Promise<void>(resolve => { finish = resolve; });
+    mocks.packagePriceSearchList.mockImplementation(async criteria => {
+      await pending;
+      const id = criteria.arrivalLocations[0].id;
+      return { result: { products: [{ hotel: { id }, offers: [{ price: { amount: 500 } }] }] } };
+    });
+
+    const request = queryFn({ signal: new AbortController().signal });
+    expect(mocks.packagePriceSearchList).toHaveBeenCalledTimes(8);
+    finish();
+    const result = await request;
+    expect(result.payload.products.map(product => product.hotel?.id)).toEqual(["101", "103", "104", "105", "106", "107", "108", "109", "102"]);
+    expect(result.meta.queryCount).toBe(9);
+    expect(mocks.packagePriceSearchList).toHaveBeenCalledTimes(9);
+  });
+
+  it("retains the first offers when a missing-hotel retry fails", async () => {
+    mocks.groupFirstTwoHotels = true;
+    const { hotels } = createQueryState();
+    hotels.value = hotels.value.slice(0, 2);
+    const { queryFn } = mocks.queryOptions as {
+      queryFn: (context: { signal: AbortSignal }) => Promise<OffreProductsBatchResult>;
+    };
+    mocks.packagePriceSearchList
+      .mockResolvedValueOnce({ result: { products: [{ hotel: { id: "101" }, offers: [{}] }] } })
+      .mockRejectedValueOnce(new TypeError("offline"));
+    const result = await queryFn({ signal: new AbortController().signal });
+    expect(result.meta).toMatchObject({ requestState: "partial", queryCount: 2 });
+    expect(result.payload.products.map(product => product.hotel?.id)).toEqual(["101"]);
   });
 
   it("discards late results even when the transport ignores cancellation", async () => {

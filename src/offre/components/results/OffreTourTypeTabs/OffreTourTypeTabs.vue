@@ -1,7 +1,13 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, inject } from "vue";
+import { offrePortalTargetKey } from "@/lib/offre-portal-target";
 import type { OffreTourType } from "@/offre/types";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+
+const widgetHost = inject(offrePortalTargetKey, null);
+const packageLabel = widgetHost?.classList.contains("offre-theme--sunmar")
+  ? "Тур с перелетом"
+  : "Пакетный тур";
 
 const modelValue = defineModel<OffreTourType>({ required: true });
 
@@ -81,7 +87,7 @@ function getHotelTriggerClass() {
         data-button-tone="ghost"
         :class="[itemStateClass, getPackageTriggerClass()]"
       >
-        Пакетный тур
+        {{ packageLabel }}
       </ToggleGroupItem>
 
       <ToggleGroupItem

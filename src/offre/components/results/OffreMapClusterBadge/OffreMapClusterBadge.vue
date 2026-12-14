@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import OffrePriceLabel from "@/offre/components/results/OffrePriceLabel.vue";
 interface Props {
 	count: number;
 	minPrice?: string;
@@ -25,13 +26,13 @@ withDefaults(defineProps<Props>(), {
 				v-if="minPrice"
 				class="offre-map-cluster-badge__price-line"
 			>
-				от {{ minPrice }}
+				от <span class="offre-map-cluster-badge__price"><OffrePriceLabel :label="minPrice"/></span>
 			</span>
 			<span
 				v-if="maxPrice"
 				class="offre-map-cluster-badge__price-line"
 			>
-				до {{ maxPrice }}
+				до <span class="offre-map-cluster-badge__price"><OffrePriceLabel :label="maxPrice"/></span>
 			</span>
 		</div>
 	</div>

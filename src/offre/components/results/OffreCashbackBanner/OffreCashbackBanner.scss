@@ -39,6 +39,7 @@
 }
 
 .offre-cashback-banner__subtitle-text {
+	color: #000000;
 	font-size: var(--brand-text-meta);
 	line-height: var(--brand-leading-meta);
 }
@@ -46,6 +47,7 @@
 .offre-cashback-banner__hint {
 	width: 20px;
 	height: 20px;
+	stroke-width: 0.48;
 	flex-shrink: 0;
 }
 

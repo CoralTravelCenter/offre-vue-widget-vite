@@ -1,3 +1,4 @@
+@import "../brands/base.css";
 @import "../brands/coral.css";
 @import "../brands/sunmar.css";
 @import "tailwindcss/utilities.css";
@@ -223,6 +224,28 @@
 
 .offre-widget-host .offre-scroll-snap-x > * {
     scroll-snap-align: start;
+}
+
+/* Reka locks body, but the host page can scroll on the root element. */
+html:has(.offre-widget-host :is(.offre-control-select__content, .offre-offer-guests-control__content)[data-state="open"]) {
+    overflow: hidden !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .offre-widget-host .offre-dropdown[data-state="open"] {
+        animation: offre-dropdown-open 150ms ease-out;
+    }
+
+    .offre-widget-host .offre-dropdown[data-side="top"] {
+        --offre-dropdown-offset: 4px;
+    }
+}
+
+@keyframes offre-dropdown-open {
+    from {
+        opacity: 0;
+        transform: translateY(var(--offre-dropdown-offset, -4px));
+    }
 }
 
 @keyframes offre-spin {
