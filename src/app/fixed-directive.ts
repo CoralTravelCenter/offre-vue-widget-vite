@@ -297,6 +297,7 @@ function bindListeners(el: FixedElement, state: FixedElementState) {
       state.updateListener?.();
     });
     state.resizeObserver.observe(el);
+    if (state.placeholder) state.resizeObserver.observe(state.placeholder);
   }
 }
 

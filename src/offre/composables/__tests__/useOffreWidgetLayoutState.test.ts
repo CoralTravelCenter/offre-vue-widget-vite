@@ -13,7 +13,7 @@ describe("useOffreWidgetLayoutState", () => {
     const header = document.createElement("div");
     header.className = "header-mobile-container";
     header.style.position = "fixed";
-    vi.spyOn(header, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 390, 65));
+    const bounds = vi.spyOn(header, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 390, 65));
     history.replaceState(null, "", "/" + query);
     try {
       const state = scope.run(() => useOffreWidgetLayoutState({
@@ -28,6 +28,12 @@ describe("useOffreWidgetLayoutState", () => {
       window.dispatchEvent(new Event("resize"));
       expect(top()).toBe(pinned);
       await nextTick();
+      bounds.mockReturnValue(new DOMRect(0, 0.5, 744, 65));
+      window.dispatchEvent(new Event("scroll"));
+      expect(top()).toBe(query ? 76 : 81.5);
+      bounds.mockReturnValue(new DOMRect(0, -20, 744, 65));
+      window.dispatchEvent(new Event("scroll"));
+      expect(top()).toBe(query ? 76 : 61);
       header.style.visibility = "hidden";
       await nextTick();
       expect(top()).toBe(initial);

@@ -5,8 +5,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fixedDirective from "@/app/fixed-directive";
 
 class ResizeObserverMock {
-  observe() {}
-  disconnect() {}
+  static current: ResizeObserverMock;
+  observed = new Set<Element>();
+
+  constructor(readonly notify: () => void) {
+    ResizeObserverMock.current = this;
+  }
+
+  observe(element: Element) {
+    this.observed.add(element);
+  }
+
+  disconnect() {
+    this.observed.clear();
+  }
 }
 
 function createRect(rect: Partial<DOMRect>) {
@@ -39,6 +51,27 @@ describe("fixedDirective", () => {
   afterEach(() => {
     document.body.innerHTML = "";
     vi.unstubAllGlobals();
+  });
+
+  it("realigns a fixed panel when its placeholder changes width without scrolling", () => {
+    const app = createApp({ template: "<div v-fixed='{ top: 16 }'>panel</div>" });
+    app.directive("fixed", fixedDirective);
+    const host = document.createElement("div");
+    document.body.append(host);
+    app.mount(host);
+    const panel = host.children[0] as HTMLElement;
+    const placeholder = host.children[1];
+    const observer = ResizeObserverMock.current;
+    try {
+      expect(observer.observed.has(placeholder)).toBe(true);
+      placeholder.getBoundingClientRect = () => createRect({ top: -20, left: 16, width: 358 });
+      observer.notify();
+      expect(panel.style.left).toBe("16px");
+      expect(panel.style.width).toBe("358px");
+    } finally {
+      app.unmount();
+    }
+    expect(observer.observed.size).toBe(0);
   });
 
   it("toggles fixed state on mount and cleans up on unmount", async () => {

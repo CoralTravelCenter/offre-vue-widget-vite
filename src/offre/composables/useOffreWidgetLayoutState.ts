@@ -20,11 +20,15 @@ function useNavigationTopOffset() {
   function measure() {
     const element = header.value;
     const style = element && getComputedStyle(element);
-    const pinned = style && (style.position === "fixed" || style.position === "sticky");
-    const rect = element && pinned && style.visibility === "visible"
-      ? element.getBoundingClientRect()
-      : null;
-    top.value = NAVIGATION_GAP + (rect && rect.top <= 0 ? Math.max(0, rect.bottom) : 0);
+    if (!element || style?.visibility !== "visible") {
+      top.value = NAVIGATION_GAP;
+      return;
+    }
+
+    const rect = element.getBoundingClientRect();
+    // A fixed header can start below zero on screen even when fully pinned.
+    const pinned = style.position === "fixed" || (style.position === "sticky" && rect.top <= 0);
+    top.value = NAVIGATION_GAP + (pinned && rect.top < window.innerHeight ? Math.max(0, rect.bottom) : 0);
   }
 
   function findHeader() {
