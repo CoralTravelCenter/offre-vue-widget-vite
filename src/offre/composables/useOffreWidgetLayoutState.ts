@@ -1,22 +1,44 @@
-import { useMediaQuery } from "@vueuse/core";
-import { computed, ref, watch, type Ref } from "vue";
+import { useEventListener, useMutationObserver, useResizeObserver } from "@vueuse/core";
+import { computed, ref, shallowRef, watch, type Ref } from "vue";
 import { buildMapViewKey, shouldActivateMapView } from "@/offre/lib/offre-widget-root";
 import type { OffreViewMode } from "@/offre/types";
 
-const DESKTOP_LAYOUT_BREAKPOINT = "(min-width: 1024px)";
-const TABLET_LAYOUT_BREAKPOINT = "(min-width: 768px)";
 const CONTROLS_FIXED_Z_INDEX = 30;
 const MV_MODE_TOP_OFFSET = 76;
-const DESKTOP_TOP_OFFSET = 16;
-const TABLET_TOP_OFFSET = 57;
-const MOBILE_TOP_OFFSET = 74;
+const NAVIGATION_GAP = 16;
 
-function resolveIsMvMode() {
-  if (typeof window === "undefined") {
-    return false;
+function useNavigationTopOffset() {
+  const top = ref(NAVIGATION_GAP);
+  if (typeof window === "undefined") return top;
+  if (new URLSearchParams(window.location.search).get("mv") === "true") {
+    top.value = MV_MODE_TOP_OFFSET;
+    return top;
   }
 
-  return new URLSearchParams(window.location.search).get("mv") === "true";
+  const header = shallowRef<HTMLElement | null>(null);
+
+  function measure() {
+    const element = header.value;
+    const style = element && getComputedStyle(element);
+    const pinned = style && (style.position === "fixed" || style.position === "sticky");
+    const rect = element && pinned && style.visibility === "visible"
+      ? element.getBoundingClientRect()
+      : null;
+    top.value = NAVIGATION_GAP + (rect && rect.top <= 0 ? Math.max(0, rect.bottom) : 0);
+  }
+
+  function findHeader() {
+    header.value = document.querySelector<HTMLElement>(".header-mobile-container");
+    measure();
+  }
+
+  findHeader();
+  useResizeObserver(header, measure);
+  useMutationObserver(header, measure, { attributes: true, attributeFilter: ["class", "style"] });
+  useEventListener(header, "transitionend", measure);
+  useEventListener(window, "resize", findHeader);
+  useEventListener(window, "scroll", measure, { passive: true });
+  return top;
 }
 
 export function useOffreWidgetLayoutState(params: {
@@ -25,9 +47,7 @@ export function useOffreWidgetLayoutState(params: {
   selectedDepartureIdSource: Ref<string>;
   selectedTimeframeSource: Ref<string>;
 }) {
-  const isMvMode = computed(resolveIsMvMode);
-  const isLargeScreen = useMediaQuery(DESKTOP_LAYOUT_BREAKPOINT);
-  const isTabletScreen = useMediaQuery(TABLET_LAYOUT_BREAKPOINT);
+  const navigationTop = useNavigationTopOffset();
   const navigationFloating = ref(false);
   const hasActivatedMapView = ref(shouldActivateMapView(params.viewModeRef.value));
 
@@ -37,24 +57,8 @@ export function useOffreWidgetLayoutState(params: {
     }
   }, { immediate: true });
 
-  function resolveNavigationTopOffset() {
-    if (isMvMode.value) {
-      return MV_MODE_TOP_OFFSET;
-    }
-
-    if (isLargeScreen.value) {
-      return DESKTOP_TOP_OFFSET;
-    }
-
-    if (isTabletScreen.value) {
-      return TABLET_TOP_OFFSET;
-    }
-
-    return MOBILE_TOP_OFFSET;
-  }
-
   const navigationFixedOptions = computed(() => ({
-    top: resolveNavigationTopOffset(),
+    top: navigationTop.value,
     zIndex: CONTROLS_FIXED_Z_INDEX,
     onStick: (fixedState: { fixed: boolean }) => {
       navigationFloating.value = fixedState.fixed;
