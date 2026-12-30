@@ -1,8 +1,20 @@
 import tailwindcss from "@tailwindcss/vite";
 import vue from "@vitejs/plugin-vue";
+import {existsSync, readFileSync, writeFileSync} from "node:fs";
 import {fileURLToPath, URL} from "node:url";
 import {defineConfig, loadEnv} from "vite";
 import monkey from "vite-plugin-monkey";
+
+const widgetMajor = 2;
+const versionFile = new URL("./.build-version", import.meta.url);
+
+function nextWidgetVersion() {
+    if (!existsSync(versionFile)) return `v${widgetMajor}-1`;
+    const previous = readFileSync(versionFile, "utf8").trim().match(/^v(\d+)-(\d+)$/);
+    if (!previous) throw new Error("Некорректная версия в .build-version");
+    const build = Number(previous[1]) === widgetMajor ? Number(previous[2]) + 1 : 1;
+    return `v${widgetMajor}-${build}`;
+}
 
 const widgetEntry = fileURLToPath(
     new URL("./src/widget/entry.ts", import.meta.url),
@@ -20,9 +32,17 @@ function resolveMonkeyMatches(rawValue: string | undefined) {
 export default defineConfig(({mode, command}) => {
     const env = loadEnv(mode, process.cwd(), "");
     const isMonkeyMode = mode === "monkey";
+    const version = command === "build" && !isMonkeyMode ? nextWidgetVersion() : null;
+    const fileName = version ? `offre-widget-${version}` : "offre-widget";
     const plugins = [
         vue(),
         tailwindcss(),
+        version !== null && {
+            name: "offre-build-version",
+            writeBundle() {
+                writeFileSync(versionFile, version + "\n");
+            },
+        },
         isMonkeyMode &&
         monkey({
             entry: monkeyEntry,
@@ -89,7 +109,8 @@ export default defineConfig(({mode, command}) => {
                 entry: widgetEntry,
                 name: "OffreWidget",
                 formats: ["iife"],
-                fileName: (format) => `offre-widget.${format}.js`,
+                fileName: () => `${fileName}.js`,
+                cssFileName: fileName,
             },
             rollupOptions: {
                 // Vue Query also imports the Vue 3 runtime through vue-demi.
@@ -100,7 +121,7 @@ export default defineConfig(({mode, command}) => {
                         vue: "Vue",
                         "vue-demi": "Vue",
                     },
-                    assetFileNames: "assets/[name]-[hash][extname]",
+                    assetFileNames: "[name][extname]",
                 },
             },
         },

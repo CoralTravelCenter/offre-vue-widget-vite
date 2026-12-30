@@ -2,6 +2,9 @@
 
 .offre-offers-list {
   @include offer-layout.offers-list;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .offre-offers-list__item {

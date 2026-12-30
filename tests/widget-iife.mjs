@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { JSDOM } from "jsdom";
+import ts from "typescript";
 
 const config = '<script type="application/json" data-offre-vue>{"hotels":[]}</script>';
 const { window } = new JSDOM('<body><div id="__next"></div></body>', {
@@ -37,25 +38,41 @@ try {
     observe() {}
     disconnect() {}
   };
+  const version = readFileSync(".build-version", "utf8").trim();
+  assert.match(version, /^v\d+-\d+$/);
+  const bundle = `dist/offre-widget-${version}`;
+  assert.ok(statSync(`${bundle}.css`).size > 0, "Expected a non-empty widget stylesheet");
   const loader = readFileSync("loader.js", "utf8");
+  // Read only the active IIFE's config, without starting the loader.
+  const source = ts.createSourceFile("loader.js", loader, ts.ScriptTarget.Latest);
+  const call = source.statements.find(ts.isExpressionStatement)?.expression;
+  assert.ok(call && ts.isCallExpression(call), "Expected a loader call in loader.js");
+  const options = call.arguments[1];
+  assert.ok(options && ts.isObjectLiteralExpression(options), "Expected a loader config object");
+  const { globalDependencies, runtimes } = window.eval(`(${options.getText(source)})`);
+  const vue = globalDependencies.Vue[0];
+  const css = runtimes.find(url => new URL(url).pathname.endsWith(".css"));
+  const js = runtimes.find(url => new URL(url).pathname.endsWith(".js"));
+  assert.ok(vue && css && js, "Expected Vue, CSS and JS URLs in loader.js");
+  const initialAssets = [`preload:${js}`, css, vue];
   const assets = [];
   let stylesheet;
   document.head.append = element => {
-    const name = (element.src || element.href).split("/").pop();
+    const url = element.src || element.href;
     if (element.rel === "preload") {
       assert.equal(element.as, "script");
-      assets.push("preload:" + name);
+      assets.push("preload:" + url);
       return;
     }
-    assets.push(name);
-    if (name === "runtime.css") {
+    assets.push(url);
+    if (url === css) {
       stylesheet = element;
       return;
     }
-    if (name === "vue35runtimeglobalprod.js") {
+    if (url === vue) {
       window.eval(readFileSync("node_modules/vue/dist/vue.runtime.global.prod.js", "utf8"));
-    } else if (name === "runtime.js") {
-      window.eval(readFileSync("dist/offre-widget.iife.js", "utf8"));
+    } else if (url === js) {
+      window.eval(readFileSync(`${bundle}.js`, "utf8"));
     }
     element.onload();
   };
@@ -83,7 +100,7 @@ try {
   host.firstElementChild.getBoundingClientRect = () => ({ height: 100 });
   resized();
   await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(assets, ["preload:runtime.js", "runtime.css", "vue35runtimeglobalprod.js"]);
+  assert.deepEqual(assets, initialAssets);
   stylesheet.onload();
   await loading;
   await window.eval(loader);
@@ -177,7 +194,7 @@ try {
   assert.equal(removedScript.isConnected, false);
   assert.equal(registry.size, 0);
   assert.equal(observed.size, 0);
-  assert.deepEqual(assets, ["preload:runtime.js", "runtime.css", "vue35runtimeglobalprod.js", "runtime.js"]);
+  assert.deepEqual(assets, [...initialAssets, js]);
   console.log("IIFE passed with external Vue, lazy mount, bootstrap and unmount");
 } finally {
   window.close();

@@ -177,6 +177,10 @@
     text-decoration: inherit;
 }
 
+.offre-widget-host a[data-button-tone] {
+    text-decoration: none;
+}
+
 .offre-widget-host :where(ol, ul, menu) {
     margin: 0;
     padding: 0;
@@ -197,7 +201,11 @@
     background: transparent;
 }
 
-.offre-widget-host :where(button, [role="button"]):not(:disabled) {
+.offre-widget-host :is(
+    a[href], button, select,
+    [role="button"], [role="tab"], [role="combobox"], [role="option"], [role="switch"],
+    [data-slot="select-scroll-up-button"], [data-slot="select-scroll-down-button"]
+):not(:disabled, [aria-disabled="true"], [data-disabled]) {
     cursor: pointer;
 }
 

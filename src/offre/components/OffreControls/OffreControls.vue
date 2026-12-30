@@ -39,6 +39,10 @@ const isDepartureDisabled = computed(() => {
 const isTimeframeDisabled = computed(() => {
 	return props.timeframesLoading || props.timeframeOptions.length === 0;
 });
+
+const showMonthSelect = computed(() => {
+	return props.timeframeOptions.length !== 1 || props.timeframeOptions[0].value !== "*";
+});
 </script>
 
 <template>
@@ -50,6 +54,7 @@ const isTimeframeDisabled = computed(() => {
 			:options="departures"
 		/>
 		<MonthSelect
+			v-if="showMonthSelect"
 			v-model="selectedTimeframe"
 			:disabled="isTimeframeDisabled"
 			class="offre-controls__control offre-controls__control--timeframe offre-controls__timeframe"
