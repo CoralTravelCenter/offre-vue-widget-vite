@@ -159,3 +159,113 @@
         }
     }
 }
+
+@media (min-width: 1024px) {
+    .offre-widget-host.offre-theme--sunmar {
+        .offre-map-view {
+            background-color: var(--brand-navigation-surface);
+        }
+
+        .offre-map-sidebar,
+        .offre-map-overlay-card--desktop {
+            --brand-primary: #0e2855;
+            --brand-foreground: #000;
+            --brand-muted-foreground: #656565;
+            --brand-border: #dfdfe8;
+            --brand-control-border: var(--brand-border);
+            --brand-star: #f7d326;
+        }
+
+        .offre-map-sidebar .offre-tour-type-tabs {
+            --segment-border: var(--brand-border);
+
+            .offre-tour-type-tabs__trigger {
+                color: var(--brand-foreground);
+            }
+        }
+
+        .offre-map-overlay-card--desktop .offre-map-overlay-card__close {
+            width: 24px;
+            height: 24px;
+            border: 0;
+            border-radius: 8px;
+            font-size: 20px;
+            font-weight: 600;
+            line-height: 24px;
+        }
+
+        .offre-map-overlay-card--desktop .offre-map-overlay-card__action--desktop {
+            height: 34px;
+            border-radius: 40px;
+        }
+    }
+
+    .offre-widget-host.offre-theme--sunmar .offre-widget:has(.offre-view-mode-switch--list) {
+        .offre-widget__navigation {
+            border-radius: 20px;
+        }
+
+        .region-tabs-nav__item {
+            border-radius: 12px;
+            font-weight: 400;
+
+            &.region-tabs-nav__item--selected {
+                background-color: #0e2855;
+                color: #fff;
+            }
+        }
+
+        :is(.offre-control-select__trigger, .offre-offer-guests-control__trigger, .offre-view-mode-switch) {
+            border-radius: 8px;
+        }
+
+        .offre-offer-card {
+            --offer-card-padding: var(--offre-space-2);
+            --brand-radius-card: 12px;
+            --brand-star: #f7d326;
+            --brand-muted-foreground: #656565;
+            --brand-discount: #e9292c;
+        }
+
+        .offre-offer-card__meta {
+            min-height: 0;
+        }
+
+        .offre-offer-card__badge--recommended {
+            border-radius: 40px;
+        }
+
+        .offre-offer-card__title {
+            color: #000;
+        }
+
+        .offre-offer-pricing-panel {
+            border-color: #dfdfe8;
+        }
+
+        .offre-tour-type-tabs {
+            --segment-border: #dfdfe8;
+        }
+
+        .offre-tour-type-tabs__trigger {
+            font-size: var(--brand-text-control-compact);
+            font-weight: 400;
+        }
+
+        .offre-offer-pricing-panel__current-price,
+        .offre-offer-pricing-panel__price-suffix {
+            color: #0e2855;
+        }
+
+        .offre-offer-pricing-panel__discount-badge {
+            font-weight: 400;
+        }
+
+        a.offre-offer-pricing-panel__action {
+            padding: var(--offre-space-4) var(--offre-space-5);
+            font-size: var(--brand-text-button);
+            font-weight: 400;
+            line-height: var(--brand-leading-button);
+        }
+    }
+}

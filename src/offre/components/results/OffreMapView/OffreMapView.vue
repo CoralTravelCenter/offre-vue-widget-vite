@@ -90,7 +90,7 @@ const mapCanvas = useTemplateRef<HTMLElement>("mapCanvas");
 const popupContent = useTemplateRef<HTMLElement>("popupContent");
 const popupPosition = ref<ReturnType<typeof resolveMapPopupPosition>>("top");
 let popupPositionFrame: number | undefined;
-const clusterer = shallowRef();
+
 const hotelSearchQuery = ref("");
 const requestedHotelIds = shallowRef<string[]>([]);
 const lastAutoLocationKey = ref("");
@@ -131,6 +131,8 @@ const {
 } = mapPointsState;
 
 const {
+	clusterSettings,
+	detachedHotelId,
 	activeHotelId,
 	activeMapPoint,
 	handleMarkerToggle,
@@ -146,6 +148,13 @@ const {
 		lastAutoLocationKey.value = value;
 	}
 });
+
+const detachedPoint = computed(() => !showBottomMapOverlay.value && activeMapPoint.value?.hotelId === detachedHotelId.value
+	? activeMapPoint.value
+	: null);
+const clusteredPoints = computed(() => detachedPoint.value
+	? searchFilteredMapPoints.value.filter(point => point.hotelId !== detachedPoint.value?.hotelId)
+	: searchFilteredMapPoints.value);
 
 const {activeMapOverlayModel} = useOffreMapOverlayState({
 	activeMapPointSource: activeMapPoint,
@@ -325,7 +334,7 @@ onMounted(async () => {
 				</YandexMapPopupMarker>
 
 				<YandexMapClusterer
-					v-model="clusterer"
+					:settings="clusterSettings"
 					:grid-size="90"
 					zoom-on-cluster-click
 				>
@@ -338,9 +347,9 @@ onMounted(async () => {
 					</template>
 
 					<YandexMapMarker
-						v-for="point in searchFilteredMapPoints"
+						v-for="point in clusteredPoints"
 						:key="point.key"
-						:settings="{ coordinates: [point.longitude, point.latitude], zIndex: activeHotelId === point.hotelId ? 1100 : 1, properties: { currentPriceValue: point.currentPriceValue } }"
+						:settings="{ coordinates: [point.longitude, point.latitude], zIndex: activeHotelId === point.hotelId ? 1100 : 1, properties: { hotelId: point.hotelId, currentPriceValue: point.currentPriceValue } }"
 					>
 						<OffreMapMarker
 							:hotel-id="point.hotelId"
@@ -354,6 +363,19 @@ onMounted(async () => {
 						/>
 					</YandexMapMarker>
 				</YandexMapClusterer>
+				<YandexMapMarker
+					v-if="detachedPoint"
+					:settings="{ coordinates: [detachedPoint.longitude, detachedPoint.latitude], zIndex: 1100 }"
+				>
+					<OffreMapMarker
+						:hotel-id="detachedPoint.hotelId"
+						:hotel-name="detachedPoint.hotelName"
+						:is-family-club="detachedPoint.isFamilyClub"
+						:is-elite-hotel="detachedPoint.isEliteHotel"
+						is-open
+						@click.stop="closeOverlay"
+					/>
+				</YandexMapMarker>
 			</YandexMap>
 
 			<div
