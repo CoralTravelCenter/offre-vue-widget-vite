@@ -169,11 +169,14 @@ describe("useOffreMapSelection", () => {
     expect(selection.activeMapPoint.value?.hotelId).toBe("20");
   });
 
-  it("keeps the mobile marker zoom", async () => {
+  it("opens and closes a mobile marker without changing center or zoom", async () => {
     const { selection, map } = setupMap(false);
     selection.handleMarkerToggle("10");
     await vi.advanceTimersByTimeAsync(0);
-    expect(map.setLocation).toHaveBeenCalledWith(expect.objectContaining({ zoom: 12 }));
     expect(selection.activeMapPoint.value?.hotelId).toBe("10");
+    expect(map.setLocation).not.toHaveBeenCalled();
+    selection.closeOverlay();
+    expect(selection.activeMapPoint.value).toBeNull();
+    expect(map.setLocation).not.toHaveBeenCalled();
   });
 });

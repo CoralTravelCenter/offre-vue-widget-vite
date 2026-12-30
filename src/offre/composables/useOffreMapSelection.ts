@@ -140,7 +140,7 @@ export function useOffreMapSelection(params: {
       return;
     }
 
-    void selectPoint(hotelId, !toValue(params.desktop));
+    void selectPoint(hotelId, false);
   }
 
   function closeOverlay() {

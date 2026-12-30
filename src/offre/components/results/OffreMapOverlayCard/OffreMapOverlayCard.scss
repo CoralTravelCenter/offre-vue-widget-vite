@@ -15,6 +15,7 @@
 .offre-map-overlay-card--mobile {
 	width: min(360px, 100%);
 	max-width: calc(100% - 16px);
+	container-type: inline-size;
 }
 
 .offre-map-overlay-card--desktop {
@@ -44,7 +45,18 @@
 	gap: 10px;
 }
 
-.offre-map-overlay-card__content--mobile,
+.offre-map-overlay-card__content--mobile {
+	grid-template-columns: clamp(64px, 100% - 222px, 112px) minmax(0, 1fr);
+
+	.offre-map-overlay-card__body:only-child {
+		grid-column: 1 / -1;
+	}
+
+	.offre-map-overlay-card__title {
+		overflow-wrap: anywhere;
+	}
+}
+
 .offre-map-overlay-card__content--desktop {
 	grid-template-columns: 112px minmax(0, 1fr);
 }
@@ -123,13 +135,6 @@
 .offre-map-overlay-card__footer {
 	display: grid;
 	gap: 8px;
-}
-
-.offre-map-overlay-card__footer--mobile {
-	grid-template-columns: minmax(0, 1fr);
-}
-
-.offre-map-overlay-card__footer--desktop {
 	grid-template-columns: minmax(0, 1fr) auto;
 	align-items: center;
 }
@@ -207,8 +212,20 @@
 	height: 14px;
 }
 
-.offre-map-overlay-card__action--mobile {
-	width: 100%;
+.offre-map-overlay-card__footer--mobile {
+	.offre-map-overlay-card__loading-price {
+		max-width: 100%;
+	}
+
+	@container (width < 300px) {
+		.offre-map-overlay-card__price {
+			font-size: 15px;
+		}
+
+		.offre-map-overlay-card__action {
+			padding-inline: 8px;
+		}
+	}
 }
 
 .offre-map-overlay-card__action--desktop {

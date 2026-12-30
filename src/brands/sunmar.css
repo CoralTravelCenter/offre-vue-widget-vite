@@ -116,6 +116,27 @@
     &.offre-map-overlay-card__action--desktop {
         padding-inline: 16px;
     }
+
+    &.offre-map-overlay-card__action--mobile {
+        height: 34px;
+        padding-inline: 12px;
+
+        @container (width < 300px) {
+            padding-inline: 8px;
+            font-size: 14px;
+        }
+    }
+}
+
+.offre-widget-host.offre-theme--sunmar .offre-map-overlay-card__close {
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 8px;
+    color: #000;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 24px;
 }
 
 .offre-widget-host.offre-theme--sunmar .region-tabs-nav__item {
@@ -192,16 +213,6 @@
             .offre-tour-type-tabs__trigger {
                 color: var(--brand-foreground);
             }
-        }
-
-        .offre-map-overlay-card--desktop .offre-map-overlay-card__close {
-            width: 24px;
-            height: 24px;
-            border: 0;
-            border-radius: 8px;
-            font-size: 20px;
-            font-weight: 600;
-            line-height: 24px;
         }
 
         .offre-map-overlay-card--desktop .offre-map-overlay-card__action--desktop {
