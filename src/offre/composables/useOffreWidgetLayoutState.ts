@@ -3,7 +3,6 @@ import { computed, ref, shallowRef, watch, type Ref } from "vue";
 import { buildMapViewKey, shouldActivateMapView } from "@/offre/lib/offre-widget-root";
 import type { OffreViewMode } from "@/offre/types";
 
-const CONTROLS_FIXED_Z_INDEX = 30;
 const MV_MODE_TOP_OFFSET = 76;
 const NAVIGATION_GAP = 16;
 
@@ -52,6 +51,7 @@ export function useOffreWidgetLayoutState(params: {
   selectedTimeframeSource: Ref<string>;
 }) {
   const navigationTop = useNavigationTopOffset();
+  const navigationRef = shallowRef<HTMLElement | null>(null);
   const navigationFloating = ref(false);
   const hasActivatedMapView = ref(shouldActivateMapView(params.viewModeRef.value));
 
@@ -61,13 +61,16 @@ export function useOffreWidgetLayoutState(params: {
     }
   }, { immediate: true });
 
-  const navigationFixedOptions = computed(() => ({
-    top: navigationTop.value,
-    zIndex: CONTROLS_FIXED_Z_INDEX,
-    onStick: (fixedState: { fixed: boolean }) => {
-      navigationFloating.value = fixedState.fixed;
-    }
-  }));
+  watch([navigationRef, navigationTop], ([panel, top], _, onCleanup) => {
+    if (!panel || typeof IntersectionObserver === "undefined") return;
+
+    // Inset the observer by one extra pixel so a pinned panel is no longer fully visible.
+    const observer = new IntersectionObserver(entries => {
+      navigationFloating.value = entries[entries.length - 1].boundingClientRect.top < top + 1;
+    }, { rootMargin: `-${Math.floor(top) + 1}px 0px 0px`, threshold: [0, 1] });
+    observer.observe(panel);
+    onCleanup(() => observer.disconnect());
+  }, { flush: "post" });
 
   const mapViewKey = computed(() => {
     return buildMapViewKey({
@@ -78,7 +81,8 @@ export function useOffreWidgetLayoutState(params: {
   });
 
   return {
-    navigationFixedOptions,
+    navigationTop,
+    navigationRef,
     navigationFloating,
     hasActivatedMapView,
     mapViewKey

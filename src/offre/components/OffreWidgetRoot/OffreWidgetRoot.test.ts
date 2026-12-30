@@ -71,11 +71,8 @@ const mocks = vi.hoisted(() => {
   const loadMoreIssueMessage = manualRef("");
   const loadMoreSkeletonItems = manualRef(0);
   const loadMoreButtonLabel = manualRef("Показать ещё");
-  const navigationFixedOptions = manualRef({
-    top: 16,
-    zIndex: 30,
-    onStick: () => undefined
-  });
+  const navigationTop = manualRef(16);
+  const navigationRef = manualRef<HTMLElement | null>(null);
   const navigationFloating = manualRef(false);
   const hasActivatedMapView = manualRef(false);
   const mapViewKey = manualRef("region-a|msk|June|{}");
@@ -140,7 +137,8 @@ const mocks = vi.hoisted(() => {
     loadMoreIssueMessage,
     loadMoreSkeletonItems,
     loadMoreButtonLabel,
-    navigationFixedOptions,
+    navigationTop,
+    navigationRef,
     navigationFloating,
     hasActivatedMapView,
     mapViewKey,
@@ -267,7 +265,8 @@ vi.mock("@/offre/composables/useOffreLoadMoreState", () => ({
 
 vi.mock("@/offre/composables/useOffreWidgetLayoutState", () => ({
   useOffreWidgetLayoutState: () => ({
-    navigationFixedOptions: mocks.navigationFixedOptions,
+    navigationTop: mocks.navigationTop,
+    navigationRef: mocks.navigationRef,
     navigationFloating: mocks.navigationFloating,
     hasActivatedMapView: mocks.hasActivatedMapView,
     mapViewKey: mocks.mapViewKey
@@ -381,7 +380,6 @@ async function mountRoot() {
       usps: []
     }] satisfies NormalizedWidgetHotelDescriptor[]
   });
-  app.directive("fixed", {});
   app.mount(container);
   await nextTick();
 

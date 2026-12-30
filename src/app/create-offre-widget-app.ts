@@ -3,7 +3,6 @@ import { createApp, type App, type ComponentPublicInstance } from "vue";
 import {createWidgetInstanceId} from "@/app/create-widget-instance-id";
 import {offrePortalTargetKey} from "@/lib/offre-portal-target";
 import { createWidgetQueryClient } from "@/app/create-widget-query-client";
-import fixedDirective from "@/app/fixed-directive";
 import OffreWidgetRoot from "@/offre/components/OffreWidgetRoot/OffreWidgetRoot.vue";
 import {normalizeRuntimeWidgetPayload} from "@/offre/lib/payload";
 import { gcOffreQueryPersisters } from "@/offre/query";
@@ -76,7 +75,6 @@ export function createOffreWidgetApp({ container, payload }: CreateOffreWidgetAp
   const app = createApp(OffreWidgetRoot, rootProps);
 
   app.use(VueQueryPlugin, { queryClient });
-  app.directive("fixed", fixedDirective);
   app.provide(offrePortalTargetKey, container as HTMLElement);
 
   return { app, brandDefinition, container, queryClient, instanceId };

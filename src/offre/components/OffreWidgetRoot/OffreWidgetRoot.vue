@@ -62,7 +62,8 @@ const {
 	loadMoreSkeletonItems,
 	loadMoreButtonLabel,
 	handleLoadMore,
-	navigationFixedOptions,
+	navigationTop,
+	navigationRef,
 	navigationFloating,
 	hasActivatedMapView,
 	mapViewKey,
@@ -85,34 +86,34 @@ const {
 			class="offre-widget offre-vue"
 			:data-offre-widget-instance="instanceId"
 	>
-		<div v-fixed="navigationFixedOptions">
-			<div
-					class="offre-widget__navigation"
-					:class="{ sticked: navigationFloating }"
-			>
-				<RegionTabsNav
-						:model-value="activeRegionId"
-						:isLoading="regionsLoading"
-						:tabs="regionTabs"
-						class="offre-widget__tabs"
-						@update:model-value="setActiveRegion"
-				/>
-				<OffreControls
-						v-model:selected-departure-id="selectedDepartureId"
-						v-model:selected-timeframe="selectedTimeframe"
-					:adults-count="selectedGuests.adultsCount"
-					:children-ages="selectedGuests.childrenAges"
-					:default-adults-count="defaultGuests.adultsCount"
-					:default-children-ages="defaultGuests.childrenAges"
-					:departures="departures"
-						:departures-loading="departuresLoading"
-						:timeframe-options="timeframeOptions"
-						:timeframes-loading="regionsLoading"
-						@apply-guests="handleGuestsApply"
-						@reset-guests="handleGuestsReset"
-				/>
-				<ViewModeSwitch v-model="viewMode"/>
-			</div>
+		<div
+				ref="navigationRef"
+				:style="{ top: navigationTop + 'px' }"
+				class="offre-widget__navigation"
+				:class="{ sticked: navigationFloating }"
+		>
+			<RegionTabsNav
+					:model-value="activeRegionId"
+					:isLoading="regionsLoading"
+					:tabs="regionTabs"
+					class="offre-widget__tabs"
+					@update:model-value="setActiveRegion"
+			/>
+			<OffreControls
+					v-model:selected-departure-id="selectedDepartureId"
+					v-model:selected-timeframe="selectedTimeframe"
+				:adults-count="selectedGuests.adultsCount"
+				:children-ages="selectedGuests.childrenAges"
+				:default-adults-count="defaultGuests.adultsCount"
+				:default-children-ages="defaultGuests.childrenAges"
+				:departures="departures"
+					:departures-loading="departuresLoading"
+					:timeframe-options="timeframeOptions"
+					:timeframes-loading="regionsLoading"
+					@apply-guests="handleGuestsApply"
+					@reset-guests="handleGuestsReset"
+			/>
+			<ViewModeSwitch v-model="viewMode"/>
 		</div>
 
 		<div

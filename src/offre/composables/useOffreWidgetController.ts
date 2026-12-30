@@ -254,7 +254,8 @@ export function useOffreWidgetController(params: OffreWidgetControllerParams) {
     selectedTimeframeSource: selectedTimeframe
   });
   const {
-    navigationFixedOptions,
+    navigationTop,
+    navigationRef,
     navigationFloating,
     hasActivatedMapView,
     mapViewKey
@@ -311,7 +312,8 @@ export function useOffreWidgetController(params: OffreWidgetControllerParams) {
     loadMoreSkeletonItems,
     loadMoreButtonLabel,
     handleLoadMore,
-    navigationFixedOptions,
+    navigationTop,
+    navigationRef,
     navigationFloating,
     hasActivatedMapView,
     mapViewKey,

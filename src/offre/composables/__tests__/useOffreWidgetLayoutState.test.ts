@@ -22,7 +22,7 @@ describe("useOffreWidgetLayoutState", () => {
         selectedDepartureIdSource: ref("msk"),
         selectedTimeframeSource: ref("may")
       }))!;
-      const top = () => state.navigationFixedOptions.value.top;
+      const top = () => state.navigationTop.value;
       expect(top()).toBe(initial);
       document.body.append(header);
       window.dispatchEvent(new Event("resize"));
@@ -59,7 +59,7 @@ describe("useOffreWidgetLayoutState", () => {
 
     expect(state.hasActivatedMapView.value).toBe(false);
     expect(state.mapViewKey.value).toBe("hurghada|msk|may");
-    expect(state.navigationFixedOptions.value.top).toBe(16);
+    expect(state.navigationTop.value).toBe(16);
 
     viewMode.value = "map";
     await nextTick();
@@ -67,15 +67,41 @@ describe("useOffreWidgetLayoutState", () => {
     expect(state.hasActivatedMapView.value).toBe(true);
   });
 
-  it("updates floating state through the fixed callback", () => {
-    const state = useOffreWidgetLayoutState({
-      viewModeRef: ref<"list" | "map">("list"),
-      activeRegionIdSource: ref("hurghada"),
-      selectedDepartureIdSource: ref("msk"),
-      selectedTimeframeSource: ref("may")
+  it("shows the shadow at the sticky edge and releases the observer on unmount", async () => {
+    const scope = effectScope();
+    const disconnect = vi.fn();
+    const observe = vi.fn();
+    let notify!: (top: number) => void;
+    vi.stubGlobal("IntersectionObserver", class {
+      observe = observe;
+      disconnect = disconnect;
+      constructor(callback: IntersectionObserverCallback, options: IntersectionObserverInit) {
+        expect(options.threshold).toEqual([0, 1]);
+        expect(options.rootMargin).toBe("-17px 0px 0px");
+        notify = top => callback([{ boundingClientRect: { top } } as IntersectionObserverEntry], this as unknown as IntersectionObserver);
+      }
     });
-
-    state.navigationFixedOptions.value.onStick({ fixed: true });
-    expect(state.navigationFloating.value).toBe(true);
+    try {
+      const state = scope.run(() => useOffreWidgetLayoutState({
+        viewModeRef: ref<"list" | "map">("list"),
+        activeRegionIdSource: ref("hurghada"),
+        selectedDepartureIdSource: ref("msk"),
+        selectedTimeframeSource: ref("may")
+      }))!;
+      const panel = document.createElement("div");
+      state.navigationRef.value = panel;
+      await nextTick();
+      expect(observe).toHaveBeenCalledWith(panel);
+      notify(500);
+      expect(state.navigationFloating.value).toBe(false);
+      notify(16);
+      expect(state.navigationFloating.value).toBe(true);
+      notify(120);
+      expect(state.navigationFloating.value).toBe(false);
+    } finally {
+      scope.stop();
+      vi.unstubAllGlobals();
+    }
+    expect(disconnect).toHaveBeenCalledOnce();
   });
 });

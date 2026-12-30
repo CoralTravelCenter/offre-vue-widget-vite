@@ -9,6 +9,8 @@
 }
 
 .offre-widget__navigation {
+	position: sticky;
+	z-index: 30;
 	display: grid;
 	grid-auto-flow: row;
 	grid-template-columns: 1fr min-content;

@@ -226,7 +226,7 @@ flowchart LR
 |---|---|---|
 | Embed, повторный mount, unmount, DOM markers | `src/widget/entry.ts` | `src/widget/entry.test.ts`, `src/env.d.ts` |
 | Создание Vue app, plugins, query client, portal | `src/app/create-offre-widget-app.ts` | `create-widget-query-client.ts`, `src/lib/offre-portal-target.ts` |
-| Sticky navigation | `src/app/fixed-directive.ts` | `fixed-directive.helpers.ts`, `useOffreWidgetLayoutState.ts` |
+| Sticky navigation | `OffreWidgetRoot.scss` | `OffreWidgetRoot.vue`, `useOffreWidgetLayoutState.ts` |
 | Coral/Sunmar и theme variants | `src/brands/registry.ts` | `coral.ts`, `sunmar.ts`, соответствующие CSS |
 | Payload contract и нормализация | `src/widget/types.ts` | `src/offre/lib/payload-*.ts` |
 | Корневая UI-оркестрация | `useOffreWidgetController.ts` | `OffreWidgetRoot.vue`, `useOffreWidget*State.ts` |
