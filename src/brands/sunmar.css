@@ -125,9 +125,19 @@
 
     &.region-tabs-nav__item--selected {
         box-shadow: none;
-        background-color: var(--brand-card);
-        color: var(--brand-primary);
+        background-color: #0e2855;
+        color: var(--brand-primary-foreground);
         font-weight: 600;
+
+        @media (hover: hover) and (pointer: fine) {
+            &:hover {
+                background-color: var(--brand-button-hover);
+            }
+        }
+
+        &:active {
+            background-color: var(--brand-button-pressed);
+        }
     }
 
     &.region-tabs-nav__item--default {
@@ -208,11 +218,6 @@
         .region-tabs-nav__item {
             border-radius: 12px;
             font-weight: 400;
-
-            &.region-tabs-nav__item--selected {
-                background-color: #0e2855;
-                color: #fff;
-            }
         }
 
         :is(.offre-control-select__trigger, .offre-offer-guests-control__trigger, .offre-view-mode-switch) {
