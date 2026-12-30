@@ -312,6 +312,7 @@ export function useOffreWidgetController(params: OffreWidgetControllerParams) {
     loadMoreSkeletonItems,
     loadMoreButtonLabel,
     handleLoadMore,
+    pageSize: PRODUCTS_PAGE_SIZE,
     navigationTop,
     navigationRef,
     navigationFloating,

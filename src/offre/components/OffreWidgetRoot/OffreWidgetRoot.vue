@@ -59,6 +59,7 @@ const {
 	tourTypeByHotelId,
 	setHotelTourType,
 	loadMoreIssueMessage,
+	pageSize,
 	loadMoreSkeletonItems,
 	loadMoreButtonLabel,
 	handleLoadMore,
@@ -124,7 +125,7 @@ const {
 				v-if="showRegionSkeleton"
 				:class="['offre-widget__state', productsListState.modifierClass]"
 			>
-				<OffreOffersListSkeleton/>
+				<OffreOffersListSkeleton :items="pageSize"/>
 			</div>
 
 				<OffreResultsStateBoundary

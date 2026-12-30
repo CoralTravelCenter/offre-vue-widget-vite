@@ -2,22 +2,20 @@
 import OffreOfferCardSkeleton from "@/offre/components/results/OffreOfferCardSkeleton/OffreOfferCardSkeleton.vue";
 
 interface Props {
-	items?: number;
+	items: number;
 }
 
-withDefaults(defineProps<Props>(), {
-	items: 4
-});
+defineProps<Props>();
 </script>
 
 <template>
-	<section class="offre-offers-list-skeleton" aria-hidden="true">
+	<div class="offre-offers-list-skeleton" aria-hidden="true">
 		<OffreOfferCardSkeleton
 			v-for="index in items"
 			:key="index"
 			class="offre-offers-list-skeleton__item"
 		/>
-	</section>
+	</div>
 </template>
 
 <style scoped src="./OffreOffersListSkeleton.scss" lang="scss"></style>

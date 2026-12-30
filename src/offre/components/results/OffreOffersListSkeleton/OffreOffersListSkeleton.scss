@@ -1,8 +1,6 @@
 @use "../offer-layout";
 
 .offre-offers-list-skeleton {
-	margin-right: -16px;
-	padding-right: 16px;
 	@include offer-layout.offers-list;
 }
 

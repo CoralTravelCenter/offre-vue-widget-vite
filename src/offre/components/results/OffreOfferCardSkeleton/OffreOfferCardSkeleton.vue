@@ -3,7 +3,7 @@ import {Skeleton} from "@/components/ui/skeleton";
 </script>
 
 <template>
-	<article class="offre-offer-card-skeleton" aria-hidden="true">
+	<div class="offre-offer-card-skeleton" aria-hidden="true">
 		<div class="offre-offer-card-skeleton__media">
 			<Skeleton class="offre-offer-card-skeleton__image"/>
 
@@ -15,8 +15,7 @@ import {Skeleton} from "@/components/ui/skeleton";
 
 		<div class="offre-offer-card-skeleton__body">
 			<Skeleton class="offre-offer-card-skeleton__location"/>
-			<Skeleton class="offre-offer-card-skeleton__title offre-offer-card-skeleton__title--primary"/>
-			<Skeleton class="offre-offer-card-skeleton__title offre-offer-card-skeleton__title--secondary"/>
+			<Skeleton class="offre-offer-card-skeleton__title"/>
 
 			<div class="offre-offer-card-skeleton__stars">
 				<Skeleton
@@ -33,15 +32,9 @@ import {Skeleton} from "@/components/ui/skeleton";
 					class="offre-offer-card-skeleton__term"
 				/>
 			</div>
-
-			<div class="offre-offer-card-skeleton__usp-list">
-				<Skeleton class="offre-offer-card-skeleton__usp offre-offer-card-skeleton__usp--wide"/>
-				<Skeleton class="offre-offer-card-skeleton__usp"/>
-				<Skeleton class="offre-offer-card-skeleton__usp offre-offer-card-skeleton__usp--narrow"/>
-			</div>
 		</div>
 
-		<aside class="offre-offer-card-skeleton__aside">
+		<div class="offre-offer-card-skeleton__aside">
 			<div class="offre-offer-card-skeleton__tour-type">
 				<Skeleton class="offre-offer-card-skeleton__tour-type-item"/>
 				<Skeleton class="offre-offer-card-skeleton__tour-type-item"/>
@@ -59,8 +52,8 @@ import {Skeleton} from "@/components/ui/skeleton";
 				<Skeleton class="offre-offer-card-skeleton__cashback"/>
 				<Skeleton class="offre-offer-card-skeleton__button"/>
 			</div>
-		</aside>
-	</article>
+		</div>
+	</div>
 </template>
 
 <style scoped src="./OffreOfferCardSkeleton.scss" lang="scss"></style>

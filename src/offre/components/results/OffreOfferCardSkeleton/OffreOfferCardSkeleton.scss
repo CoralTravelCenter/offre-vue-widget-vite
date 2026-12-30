@@ -2,7 +2,7 @@
 
 .offre-offer-card-skeleton {
 	--offre-skeleton-fill: var(--brand-skeleton-base, color-mix(in srgb, var(--brand-foreground) 10%, transparent));
-	@include offer-layout.offer-card(var(--offre-space-2), start, 16px);
+	@include offer-layout.offer-card(var(--offre-space-2), stretch, var(--offre-space-5));
 
 	&__media {
 		position: relative;
@@ -56,21 +56,9 @@
 	}
 
 	&__title {
-		width: 100%;
+		width: 84%;
 		height: 20px;
 		background-color: var(--offre-skeleton-fill);
-	}
-
-	&__title + &__title {
-		margin-top: 6px;
-	}
-
-	&__title--primary {
-		width: 84%;
-	}
-
-	&__title--secondary {
-		width: 62%;
 	}
 
 	&__stars {
@@ -88,52 +76,14 @@
 
 	&__terms {
 		display: grid;
+		grid-template-columns: 3fr 2fr;
 		gap: 8px;
-		margin-top: 14px;
+		margin-top: 12px;
 	}
 
 	&__term {
-		width: 68%;
 		height: 16px;
 		background-color: var(--offre-skeleton-fill);
-	}
-
-	&__term:nth-child(1) {
-		width: 54%;
-	}
-
-	&__term:nth-child(2) {
-		width: 48%;
-	}
-
-	&__term:nth-child(3) {
-		width: 36%;
-	}
-
-	&__term:nth-child(4) {
-		width: 44%;
-	}
-
-	&__usp-list {
-		display: grid;
-		gap: 8px;
-		margin-top: 12px;
-		padding-top: 10px;
-		border-top: 1px solid var(--brand-border);
-	}
-
-	&__usp {
-		width: 74%;
-		height: 16px;
-		background-color: var(--offre-skeleton-fill);
-	}
-
-	&__usp--wide {
-		width: 88%;
-	}
-
-	&__usp--narrow {
-		width: 58%;
 	}
 
 	&__aside {
@@ -143,7 +93,7 @@
 		gap: 8px;
 		width: 100%;
 		margin-top: auto;
-		padding-top: 6px;
+		padding-top: var(--offre-space-2);
 	}
 
 	&__tour-info {
@@ -178,7 +128,7 @@
 	&__pricing {
 		position: relative;
 		width: 100%;
-		min-height: 76px;
+		min-height: 64px;
 		padding-right: 104px;
 	}
 
@@ -191,14 +141,14 @@
 	&__old-price {
 		width: 72px;
 		height: 12px;
-		margin-top: 8px;
+		margin-top: 2px;
 		background-color: var(--offre-skeleton-fill);
 	}
 
 	&__current-price {
 		width: 68%;
 		height: 28px;
-		margin-top: 8px;
+		margin-top: 2px;
 		background-color: var(--offre-skeleton-fill);
 	}
 
@@ -227,6 +177,16 @@
 		background-color: var(--offre-skeleton-fill);
 	}
 
+	.offre-theme--sunmar &__cashback {
+		display: none;
+	}
+
+	@media (min-width: 768px) {
+		.offre-theme--sunmar &__title {
+			margin-bottom: var(--brand-leading-title);
+		}
+	}
+
 	&__button {
 		width: 100%;
 		height: 48px;
@@ -248,28 +208,8 @@
 			margin-top: 12px;
 		}
 
-		&__term:nth-child(1) {
-			width: 58%;
-		}
-
-		&__term:nth-child(2) {
-			width: 52%;
-		}
-
-		&__term:nth-child(3) {
-			width: 40%;
-		}
-
-		&__term:nth-child(4) {
-			width: 48%;
-		}
-
-		&__usp-list {
-			gap: 7px;
-		}
-
 		&__pricing {
-			min-height: 76px;
+			min-height: 64px;
 			padding-right: 92px;
 		}
 
@@ -292,6 +232,7 @@
 
 	@include offer-layout.horizontal-card {
 		&__body {
+			align-self: center;
 			padding: 0;
 		}
 
@@ -336,7 +277,7 @@
 		&__current-price {
 			width: 70%;
 			height: 28px;
-			margin-top: 8px;
+			margin-top: 2px;
 		}
 
 		&__price-note {

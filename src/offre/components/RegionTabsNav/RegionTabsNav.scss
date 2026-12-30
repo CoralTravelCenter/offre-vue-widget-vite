@@ -27,6 +27,12 @@
 	transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
+@media (width < 1024px) {
+	.region-tabs-nav__item {
+		flex: 1 0 auto;
+	}
+}
+
 .region-tabs-nav__item--default {
 	background: var(--brand-card);
 	color: var(--brand-foreground);
