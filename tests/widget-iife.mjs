@@ -31,24 +31,62 @@ try {
     requests++;
     throw new Error("Unexpected request before mount");
   };
+  let resized;
+  window.ResizeObserver = class {
+    constructor(callback) { resized = callback; }
+    observe() {}
+    disconnect() {}
+  };
+  const loader = readFileSync("loader.js", "utf8");
   const assets = [];
+  let stylesheet;
   document.head.append = element => {
     const name = (element.src || element.href).split("/").pop();
+    if (element.rel === "preload") {
+      assert.equal(element.as, "script");
+      assets.push("preload:" + name);
+      return;
+    }
     assets.push(name);
-    if (name === "vueruntimeglobalprod.js") {
+    if (name === "runtime.css") {
+      stylesheet = element;
+      return;
+    }
+    if (name === "vue35runtimeglobalprod.js") {
       window.eval(readFileSync("node_modules/vue/dist/vue.runtime.global.prod.js", "utf8"));
     } else if (name === "runtime.js") {
       window.eval(readFileSync("dist/offre-widget.iife.js", "utf8"));
     }
     element.onload();
   };
-  const loading = window.eval(readFileSync("loader.js", "utf8"));
+  const originalTimeout = window.setTimeout;
+  let expire;
+  window.setTimeout = (callback, delay) => {
+    assert.equal(delay, 5000);
+    expire = callback;
+  };
+  const empty = window.eval(loader);
+  expire();
+  await empty;
+  assert.deepEqual(assets, []);
+  window.setTimeout = originalTimeout;
+
+  const loading = window.eval(loader);
+  assert.notEqual(loading, empty);
+  assert.equal(window.eval(loader), loading);
   document.body.insertAdjacentHTML("beforeend", config);
   await Promise.resolve();
   assert.deepEqual(assets, []);
   host.insertAdjacentHTML("beforeend", `<div>${config}${config}</div>`);
+  await Promise.resolve();
+  assert.deepEqual(assets, []);
   host.firstElementChild.getBoundingClientRect = () => ({ height: 100 });
+  resized();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(assets, ["preload:runtime.js", "runtime.css", "vue35runtimeglobalprod.js"]);
+  stylesheet.onload();
   await loading;
+  await window.eval(loader);
   const [first, second] = host.querySelectorAll("[data-offre-vue]");
   const api = window.OffreWidget;
   await window.Vue.nextTick();
@@ -139,7 +177,7 @@ try {
   assert.equal(removedScript.isConnected, false);
   assert.equal(registry.size, 0);
   assert.equal(observed.size, 0);
-  assert.deepEqual(assets, ["runtime.css", "vueruntimeglobalprod.js", "runtime.js"]);
+  assert.deepEqual(assets, ["preload:runtime.js", "runtime.css", "vue35runtimeglobalprod.js", "runtime.js"]);
   console.log("IIFE passed with external Vue, lazy mount, bootstrap and unmount");
 } finally {
   window.close();
